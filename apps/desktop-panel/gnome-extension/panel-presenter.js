@@ -27,6 +27,8 @@ const RUNTIME_ERROR_MESSAGES = Object.freeze({
     runtime_unavailable: 'Ядро не запущено или недоступно.',
     runtime_timeout: 'Ядро не ответило вовремя.',
     service_unavailable: 'Нужный компонент ядра сейчас недоступен.',
+    workspace_model_busy: 'Модель занята ответом по странице. Повторите после завершения.',
+    workspace_busy: 'Рабочая область занята. Повторите позже.',
     intent_compiler_unavailable: 'Понимание естественных запросов сейчас недоступно.',
     invalid_request: 'Запрос не удалось обработать.',
     secure_transport_required: 'Действие требует защищённого соединения.',
@@ -169,7 +171,7 @@ export function securityPresentation(snapshot) {
         : verdict === 'findings_detected'
         ? {label: 'Требует внимания', style: 'error'}
         : verdict === 'no_findings'
-            ? {label: 'Защита активна', style: 'connected'}
+            ? {label: 'Системных замечаний нет', style: 'connected'}
             : {label: 'Неполные данные', style: 'neutral'};
     const checkLabels = {
         security_updates: 'Обновления безопасности',
@@ -186,6 +188,15 @@ export function securityPresentation(snapshot) {
     };
     const checks = safeArray(posture.observations).slice(0, 8).map(item => {
         const [status, style] = stateLabels[item?.state] ?? stateLabels.unknown;
+        if (item?.check_id === 'scanner_rules' && item?.state === 'healthy') {
+            return {
+                title: checkLabels.scanner_rules,
+                detail: item?.reason_code === 'clamd_and_local_rules'
+                    ? 'Локальные правила и ClamAV настроены. Доступность движка и актуальность баз здесь не проверяются.'
+                    : 'Локальные правила подключены. Доступность ClamAV и актуальность баз здесь не проверяются.',
+                status: 'Правила подключены', style: 'neutral',
+            };
+        }
         const count = Number.isInteger(item?.count) && item.count >= 0
             ? ` · объектов: ${item.count}`
             : '';
@@ -205,7 +216,18 @@ export function securityPresentation(snapshot) {
         status: safeText(item?.severity, 'unknown').toUpperCase(),
         style: ['high', 'critical'].includes(item?.severity) ? 'error' : 'neutral',
     }));
-    const quarantine = safeArray(snapshot?.quarantine?.items).slice(0, 10).map(item => ({
+    const recovery = safeArray(snapshot?.quarantine?.recovery_items)
+        .filter(item => ['committing', 'restoring'].includes(item?.state))
+        .slice(0, 10).map(item => ({
+            quarantineId: safeText(item?.quarantine_id, ''),
+            findingId: Number.isInteger(item?.finding_id) ? item.finding_id : null,
+            title: 'Нужна ручная проверка',
+            detail: `${safeText(item?.relative_path, 'Путь недоступен')} · перемещение прервано; состояние файла требует проверки.`,
+            relativePath: safeText(item?.relative_path, 'Путь недоступен'),
+            sizeBytes: safeCount(item?.size_bytes), status: 'ПРЕРВАНО',
+            style: 'error', canRestore: false,
+        })).filter(item => item.quarantineId);
+    const quarantine = [...recovery, ...safeArray(snapshot?.quarantine?.items).slice(0, 10).map(item => ({
         quarantineId: safeText(item?.quarantine_id, ''),
         findingId: Number.isInteger(item?.finding_id) ? item.finding_id : null,
         title: 'Изолированный объект',
@@ -214,7 +236,8 @@ export function securityPresentation(snapshot) {
         sizeBytes: safeCount(item?.size_bytes),
         status: 'В КАРАНТИНЕ',
         style: 'neutral',
-    })).filter(item => item.quarantineId);
+        canRestore: item?.state === undefined || item.state === 'quarantined',
+    })).filter(item => item.quarantineId)].slice(0, 10);
     return {
         available: ready,
         moduleVersion: safeText(module.module_version),
@@ -232,7 +255,8 @@ export function securityScanPresentation(result) {
     if (result?.verdict === 'malware_detected') {
         return {
             title: 'Обнаружены угрозы',
-            detail: `Проверено: ${scanned} · угроз: ${threats} · пропущено: ${skipped}`,
+            detail: `Проверено: ${scanned} · угроз: ${threats} · пропущено: ${skipped}` +
+                (result?.status !== 'completed' ? ' · проверка неполная' : ''),
             style: 'error',
         };
     }
@@ -281,16 +305,17 @@ export function securityJobPresentation(job) {
     if (state === 'cancelled') {
         return {
             final: true,
-            title: 'Проверка отменена',
-            detail: `Проверено: ${scanned} · ${bytes} · пропущено: ${skipped}`,
-            style: 'neutral',
+            title: threats > 0 ? 'Проверка отменена; обнаружены угрозы' : 'Проверка отменена',
+            detail: `Проверено: ${scanned} · ${bytes} · пропущено: ${skipped}` +
+                (threats > 0 ? ` · угроз: ${threats}` : ''),
+            style: threats > 0 ? 'error' : 'neutral',
         };
     }
     if (state === 'failed') {
         return {
             final: true,
             title: 'Проверка завершилась ошибкой',
-            detail: `Проверено файлов: ${scanned}`,
+            detail: `Проверено файлов: ${scanned}` + (threats > 0 ? ` · угроз: ${threats}` : ''),
             style: 'error',
         };
     }

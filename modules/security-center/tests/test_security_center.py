@@ -400,6 +400,27 @@ class SecurityFileScannerTests(unittest.TestCase):
         self.assertEqual(result["error_code"], "detector_protocol_error")
         self.assertEqual(result["observations"][0]["rule_id"], "known-local")
 
+    def test_campaign_preserves_partial_coverage_with_detected_file(self) -> None:
+        content = b"known local signature"
+        (self.root / "file.bin").write_bytes(content)
+        signatures = SignatureDatabase(hashes=(HashSignature(
+            rule_id="known-local", sha256=hashlib.sha256(content).hexdigest(),
+            classification="test-malware"),))
+        self._start(signatures=signatures, external_detectors=(_FakeDetector(fail_finish=True),))
+        result = security.worker_invoke("scan_profile", {"resource_id": "downloads", "mode": "full"})
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["verdict"], "malware_detected")
+        self.assertEqual(result["unknown_files"], 1)
+
+    def test_campaign_depth_limit_is_not_reported_as_complete(self) -> None:
+        from ai_native_security import ScanProfile
+        (self.root / "nested").mkdir()
+        (self.root / "nested" / "hidden.bin").write_bytes(b"unscanned")
+        profile = ScanProfile(max_files=10, max_total_bytes=1024, max_depth=0, timeout_seconds=5)
+        self._start(scan_profiles={"quick": profile, "full": profile})
+        result = security.worker_invoke("scan_profile", {"resource_id": "downloads", "mode": "quick"})
+        self.assertEqual((result["status"], result["verdict"]), ("partial", "unknown"))
+
     def test_external_detector_match_produces_completed_malware_verdict(self) -> None:
         (self.root / "file.bin").write_bytes(b"ordinary")
         self._start(external_detectors=(_FakeDetector(match=True),))
@@ -808,6 +829,120 @@ class SecurityFileScannerTests(unittest.TestCase):
         self.assertEqual(result["state"], "quarantined")
         self.assertEqual(result["error_code"], "restore_destination_exists")
         self.assertEqual(target.read_bytes(), b"new unrelated file")
+
+    def test_restore_collision_created_at_move_is_not_overwritten(self) -> None:
+        from ai_native_security import quarantine
+        content = b"race collision sample"
+        target = self.root / "race.bin"
+        target.write_bytes(content)
+        signatures = SignatureDatabase(hashes=(HashSignature(
+            rule_id="race-test", sha256=hashlib.sha256(content).hexdigest(),
+            classification="test-malware"),))
+        self._start(signatures=signatures)
+        self._scan("race.bin")
+        finding = security.worker_invoke("findings_list", {})["findings"][0]
+        receipt = security.worker_invoke("quarantine_prepare", {"finding_id": finding["finding_id"]})
+        security.worker_invoke("quarantine_commit", {"quarantine_id": receipt["quarantine_id"]})
+        original_move = quarantine._move_no_replace
+        def race(source, destination):
+            target.write_bytes(b"new unrelated file")
+            original_move(source, destination)
+        with mock.patch.object(quarantine, "_move_no_replace", side_effect=race):
+            result = security.worker_invoke("quarantine_restore", {"quarantine_id": receipt["quarantine_id"]})
+        self.assertEqual(target.read_bytes(), b"new unrelated file")
+        self.assertEqual(result["state"], "quarantined")
+        self.assertEqual((self.quarantine_root / "objects" / (receipt["quarantine_id"] + ".quarantine")).read_bytes(), content)
+
+    def test_restart_reconciles_interrupted_restore_without_moving(self) -> None:
+        import sqlite3
+        content = b"interrupted restore sample"
+        target = self.root / "restart.bin"
+        target.write_bytes(content)
+        signatures = SignatureDatabase(hashes=(HashSignature(
+            rule_id="restart-test", sha256=hashlib.sha256(content).hexdigest(),
+            classification="test-malware"),))
+        self._start(signatures=signatures)
+        self._scan("restart.bin")
+        finding = security.worker_invoke("findings_list", {})["findings"][0]
+        receipt = security.worker_invoke("quarantine_prepare", {"finding_id": finding["finding_id"]})
+        security.worker_invoke("quarantine_commit", {"quarantine_id": receipt["quarantine_id"]})
+        security.worker_stop()
+        connection = sqlite3.connect(self.quarantine_database)
+        try:
+            connection.execute("UPDATE quarantine_records SET state='restoring' WHERE quarantine_id=?", (receipt["quarantine_id"],))
+            connection.commit()
+        finally:
+            connection.close()
+        self._start(signatures=signatures)
+        items = security.worker_invoke("quarantine_list", {})["items"]
+        self.assertEqual(items[0]["error_code"], "quarantine_interrupted")
+        self.assertFalse(target.exists())
+        self.assertEqual(security.worker_invoke("quarantine_restore", {"quarantine_id": receipt["quarantine_id"]})["state"], "restored")
+
+    def test_restore_finding_store_failure_reports_actual_location(self) -> None:
+        content = b"restore store failure sample"
+        target = self.root / "restore-error.bin"
+        target.write_bytes(content)
+        signatures = SignatureDatabase(hashes=(HashSignature(
+            rule_id="restore-error", sha256=hashlib.sha256(content).hexdigest(),
+            classification="test-malware"),))
+        self._start(signatures=signatures)
+        self._scan("restore-error.bin")
+        finding = security.worker_invoke("findings_list", {})["findings"][0]
+        receipt = security.worker_invoke("quarantine_prepare", {"finding_id": finding["finding_id"]})
+        security.worker_invoke("quarantine_commit", {"quarantine_id": receipt["quarantine_id"]})
+        with mock.patch.object(security._finding_store, "set_state", side_effect=OSError("store failure")):
+            result = security.worker_invoke("quarantine_restore", {"quarantine_id": receipt["quarantine_id"]})
+        self.assertEqual(result["state"], "restored")
+        self.assertEqual(result["error_code"], "restore_move_failed")
+        self.assertEqual(target.read_bytes(), content)
+
+    def test_ambiguous_restart_is_exposed_for_manual_recovery(self) -> None:
+        import sqlite3
+        content = b"ambiguous recovery sample"
+        target = self.root / "ambiguous.bin"
+        target.write_bytes(content)
+        signatures = SignatureDatabase(hashes=(HashSignature(
+            rule_id="ambiguous", sha256=hashlib.sha256(content).hexdigest(),
+            classification="test-malware"),))
+        self._start(signatures=signatures)
+        self._scan("ambiguous.bin")
+        finding = security.worker_invoke("findings_list", {})["findings"][0]
+        receipt = security.worker_invoke("quarantine_prepare", {"finding_id": finding["finding_id"]})
+        security.worker_invoke("quarantine_commit", {"quarantine_id": receipt["quarantine_id"]})
+        security.worker_stop()
+        obj = self.quarantine_root / "objects" / (receipt["quarantine_id"] + ".quarantine")
+        obj.write_bytes(b"changed object")
+        connection = sqlite3.connect(self.quarantine_database)
+        try:
+            connection.execute("UPDATE quarantine_records SET state='restoring' WHERE quarantine_id=?", (receipt["quarantine_id"],))
+            connection.commit()
+        finally:
+            connection.close()
+        self._start(signatures=signatures)
+        result = security.worker_invoke("quarantine_list", {})
+        self.assertEqual(result["items"], [])
+        self.assertEqual(result["recovery_items"][0]["state"], "restoring")
+        self.assertEqual(result["recovery_items"][0]["error_code"], "quarantine_interrupted")
+        self.assertEqual(obj.read_bytes(), b"changed object")
+        self.assertFalse(target.exists())
+
+    def test_unsupported_atomic_move_fails_closed(self) -> None:
+        import errno
+        content = b"unsupported move sample"
+        target = self.root / "unsupported.bin"
+        target.write_bytes(content)
+        signatures = SignatureDatabase(hashes=(HashSignature(
+            rule_id="unsupported", sha256=hashlib.sha256(content).hexdigest(),
+            classification="test-malware"),))
+        self._start(signatures=signatures)
+        self._scan("unsupported.bin")
+        finding = security.worker_invoke("findings_list", {})["findings"][0]
+        receipt = security.worker_invoke("quarantine_prepare", {"finding_id": finding["finding_id"]})
+        with mock.patch("ai_native_security.quarantine._move_no_replace", side_effect=OSError(errno.ENOSYS, "unsupported")):
+            result = security.worker_invoke("quarantine_commit", {"quarantine_id": receipt["quarantine_id"]})
+        self.assertEqual((result["state"], result["error_code"]), ("failed", "atomic_move_unsupported"))
+        self.assertEqual(target.read_bytes(), content)
 
 
 class _FakeDetector:

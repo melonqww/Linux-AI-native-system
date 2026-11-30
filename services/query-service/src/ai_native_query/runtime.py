@@ -71,9 +71,24 @@ class WorkspaceController(Protocol):
 
 
 class WorkspaceModelController(Protocol):
-    def catalog(self) -> dict[str, object]: ...
+    def catalog(self, *, offset: int = 0) -> dict[str, object]: ...
     def select(self, name: str) -> dict[str, object]: ...
     def status(self) -> dict[str, object]: ...
+
+
+class WebController(Protocol):
+    def settings(self, payload: dict[str, object]) -> dict[str, object]: ...
+    def read(self, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]: ...
+    def ask(self, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]: ...
+
+
+class OcrController(Protocol):
+    def settings(self, payload: dict[str, object]) -> dict[str, object]: ...
+    def prepare(self, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]: ...
+    def start(self, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]: ...
+    def status(self, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]: ...
+    def cancel(self, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]: ...
+    def ask(self, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]: ...
 
 
 class QueryRuntimeApplication:
@@ -96,6 +111,8 @@ class QueryRuntimeApplication:
         model_catalog: Callable[[], dict[str, object]] | None = None,
         model_decision: Callable[[dict[str, object]], dict[str, object]] | None = None,
         workspace_models: WorkspaceModelController | None = None,
+        web_controller: WebController | None = None,
+        ocr_controller: OcrController | None = None,
         ollama_provider_status: Callable[[], dict[str, object]] | None = None,
         ollama_provider_decision: Callable[[dict[str, object]], dict[str, object]]
         | None = None,
@@ -128,6 +145,8 @@ class QueryRuntimeApplication:
         self.model_catalog_callback = model_catalog
         self.model_decision_callback = model_decision
         self.workspace_models = workspace_models
+        self.web_controller = web_controller
+        self.ocr_controller = ocr_controller
         self.ollama_provider_status_callback = ollama_provider_status
         self.ollama_provider_decision_callback = ollama_provider_decision
         self.software_snapshot_callback = software_snapshot
@@ -179,6 +198,12 @@ class QueryRuntimeApplication:
             capabilities.extend(("workspace.submit", "workspace.approval.respond"))
         if self.workspace_models is not None:
             capabilities.extend(("workspace.models.read", "workspace.model.select"))
+            if getattr(self.workspace_models, "api_models", None) is not None:
+                capabilities.extend(("api.settings", "api.connect", "api.models"))
+        if self.web_controller is not None:
+            capabilities.extend(("web.settings", "web.page.read", "web.source.ask"))
+        if self.ocr_controller is not None:
+            capabilities.extend(("ocr.settings", "ocr.prepare", "ocr.start", "ocr.status", "ocr.cancel", "ocr.ask"))
         if self.model_catalog_callback is not None:
             capabilities.append("models.catalog.read")
         if self.model_decision_callback is not None:
@@ -738,6 +763,17 @@ class QueryRuntimeApplication:
     def inference_lifecycle(self, payload: dict[str, object]) -> dict[str, object]:
         if payload:
             raise ValueError("inference lifecycle does not accept fields")
+        if self.workspace_models is not None:
+            selection = self.workspace_models.status()
+            if selection.get("provider") == "api":
+                ready = selection["state"] == "ready"
+                return {
+                    "schema_version": 1, "state": "ready" if ready else "unavailable",
+                    "provider": {"provider_id": "api", "display_name": "API", "state": "ready" if ready else "unavailable", "installed": ready, "managed": False, "prompt_required": False},
+                    "models": [{"model_id": "workspace.selected", "provider": "api", "provider_model": selection["name"], "display_name": selection.get("display_name", selection["name"]), "role": "workspace_base", "required": True, "state": selection["state"], "effective_state": selection["state"], "installed": ready, "prompt_required": False, "effective_prompt_required": False, "reason": selection.get("reason")}],
+                    "errors": [], "active_model": selection["name"],
+                    "active_model_display_name": selection.get("display_name", selection["name"]),
+                }
         errors: list[dict[str, str]] = []
         try:
             provider = self.ollama_provider_status({})
@@ -896,12 +932,42 @@ class QueryRuntimeApplication:
             result["active_model"] = active_model
         return result
 
+    def ocr_operation(self, operation: str, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]:
+        if self.ocr_controller is None:
+            raise RuntimeError("ocr_unavailable")
+        if operation == "settings":
+            return self.ocr_controller.settings(payload)
+        if operation not in {"prepare", "start", "status", "cancel", "ask"}:
+            raise ValueError("unknown OCR operation")
+        return getattr(self.ocr_controller, operation)(payload, transport_context=transport_context)
+
+    def web_operation(self, operation: str, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]:
+        if self.web_controller is None:
+            raise RuntimeError("web_unavailable")
+        if operation == "settings":
+            return self.web_controller.settings(payload)
+        if operation == "read":
+            return self.web_controller.read(payload, transport_context=transport_context)
+        if operation == "ask":
+            return self.web_controller.ask(payload, transport_context=transport_context)
+        raise ValueError("unknown web operation")
+
     def workspace_model_catalog(self, payload: dict[str, object]) -> dict[str, object]:
-        if payload:
-            raise ValueError("workspace model catalog does not accept fields")
+        if set(payload) - {"offset"} or type(payload.get("offset", 0)) is not int or payload.get("offset", 0) < 0:
+            raise ValueError("invalid catalog offset")
         if self.workspace_models is None:
             raise RuntimeError("workspace_models_unavailable")
+        if payload:
+            return self.workspace_models.catalog(offset=payload["offset"])
         return self.workspace_models.catalog()
+
+    def api_model_operation(self, operation: str, payload: dict[str, object]) -> dict[str, object]:
+        controller = getattr(self.workspace_models, "api_models", None)
+        if controller is None:
+            raise RuntimeError("api_models_unavailable")
+        if operation not in {"settings", "connect", "models"}:
+            raise ValueError("unknown API operation")
+        return getattr(controller, operation)(payload)
 
     def select_workspace_model(self, payload: dict[str, object]) -> dict[str, object]:
         if set(payload) != {"name"}:

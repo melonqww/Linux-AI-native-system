@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import time
+import threading
 from pathlib import Path
 import shutil
 from uuid import uuid4
@@ -146,3 +147,69 @@ def test_interrupted_job_is_failed_when_manager_restarts(job_root) -> None:
     assert restored["state"] == "failed"
     assert restored["error_code"] == "scan_interrupted"
     assert restored["finished_at"] is not None
+
+
+def test_cancel_accepted_before_completed_result_is_not_lost(job_root) -> None:
+    entered, release = threading.Event(), threading.Event()
+    def runner(_payload, _progress, _cancelled):
+        entered.set()
+        assert release.wait(3)
+        return {"status": "completed", "verdict": "no_threat_detected"}
+    manager = SecurityJobManager(job_root / "jobs.sqlite3", runner)
+    try:
+        job = manager.start({"target": "quick", "mode": "quick"})
+        assert entered.wait(3)
+        manager.cancel(job["job_id"])
+        release.set()
+        final = _wait(manager, job["job_id"])
+        assert (final["state"], final["verdict"]) == ("cancelled", "unknown")
+    finally:
+        release.set()
+        manager.close()
+
+
+def test_cancel_accepted_before_runner_error_is_not_lost(job_root) -> None:
+    entered, release = threading.Event(), threading.Event()
+    def runner(_payload, _progress, _cancelled):
+        entered.set()
+        assert release.wait(3)
+        raise OSError("interrupted read")
+    manager = SecurityJobManager(job_root / "jobs.sqlite3", runner)
+    try:
+        job = manager.start({"target": "quick", "mode": "quick"})
+        assert entered.wait(3)
+        manager.cancel(job["job_id"])
+        release.set()
+        final = _wait(manager, job["job_id"])
+        assert (final["state"], final["verdict"], final["error_code"]) == (
+            "cancelled", "unknown", "scan_cancelled"
+        )
+        assert manager.history()["jobs"][0]["state"] == "cancelled"
+    finally:
+        release.set()
+        manager.close()
+
+
+def test_close_fences_late_worker_from_reopened_history(job_root) -> None:
+    entered, release, finished = threading.Event(), threading.Event(), threading.Event()
+    def runner(_payload, _progress, _cancelled):
+        entered.set()
+        release.wait(3)
+        finished.set()
+        return {"status": "completed", "verdict": "no_threat_detected"}
+    database = job_root / "jobs.sqlite3"
+    manager = SecurityJobManager(database, runner)
+    job = manager.start({"target": "quick", "mode": "quick"})
+    assert entered.wait(3)
+    manager.close()
+    with pytest.raises(ValueError, match="scan_job_manager_closed"):
+        manager.start({"target": "quick", "mode": "quick"})
+    reopened = SecurityJobManager(database, lambda *_: {})
+    try:
+        release.set()
+        assert finished.wait(3)
+        time.sleep(0.05)
+        assert reopened.status(job["job_id"])["error_code"] == "scan_interrupted"
+    finally:
+        release.set()
+        reopened.close()

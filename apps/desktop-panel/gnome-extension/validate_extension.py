@@ -75,6 +75,8 @@ def main() -> int:
         "extension.js",
         "runtime-client.js",
         "panel-presenter.js",
+        "web-settings.js",
+        "ocr-settings.js", "api-settings.js",
         "stylesheet.css",
         "install.sh",
     )
@@ -144,7 +146,7 @@ def main() -> int:
 
     node = shutil.which("node")
     if node:
-        for filename in ("extension.js", "runtime-client.js", "panel-presenter.js"):
+        for filename in ("extension.js", "runtime-client.js", "panel-presenter.js", "web-settings.js", "ocr-settings.js", "api-settings.js"):
             result = subprocess.run(
                 [node, "--check", str(ROOT / filename)],
                 capture_output=True,

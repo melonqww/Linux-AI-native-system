@@ -1,9 +1,10 @@
 """Installed Ollama model selection for the workspace's shared intent provider."""
 
+import json
+import sqlite3
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import sqlite3
 from threading import RLock
 
 from ai_native_intents import IntentProviderError, OllamaModelProvider
@@ -18,11 +19,14 @@ class WorkspaceModelSelection:
         state_path: Path,
         *,
         default_status: Callable[[], dict[str, object]] | None = None,
+        api_models=None,
     ) -> None:
         self.provider = provider
         self.workspace = workspace
         self.default_model = provider.model
         self.default_status = default_status
+        self.api_models = api_models
+        self.local = getattr(provider, "local", provider)
         self.state_path = Path(state_path)
         self._lock = RLock()
         self._capabilities: dict[tuple[str, str], bool] = {}
@@ -38,21 +42,33 @@ class WorkspaceModelSelection:
             name = row[0]
             if (
                 isinstance(name, str)
-                and 0 < len(name) <= 200
+                and 0 < len(name) <= 221
                 and not any(ord(c) < 32 for c in name)
             ):
-                self.provider.model = name
+                if api_models is not None and name.startswith("api:"):
+                    self.provider.use_api(lambda: api_models.resolve(name), name)
+                else:
+                    self.provider.model = name
 
-    def catalog(self) -> dict[str, object]:
+    def catalog(self, *, offset=0, full=False) -> dict[str, object]:
+        # Lock order is workspace -> selection -> API settings, also for reads.
+        busy = self.workspace.is_busy()
         with self._lock:
-            installed = self.provider.installed_models()
+            local_errors = []
+            try:
+                installed = self.local.installed_models()
+            except IntentProviderError:
+                if self.api_models is None:
+                    raise
+                installed = []
+                local_errors = [{"name": "Ollama", "code": "local_catalog_unavailable"}]
 
             def inspect(item: dict[str, object]):
                 key = (item["name"], item["digest"])
                 supported = self._capabilities.get(key)
                 if supported is None:
                     try:
-                        supported = self.provider.supports_completion(item["name"])
+                        supported = self.local.supports_completion(item["name"])
                     except IntentProviderError:
                         # A failed inspection must not hide healthy models or
                         # become a cached negative result on the next refresh.
@@ -75,37 +91,73 @@ class WorkspaceModelSelection:
                 for item, _, supported in inspected
                 if supported
             ]
-            return {
+            if self.api_models is not None:
+                for model in models:
+                    model["provider"] = "ollama"
+                models.extend(self.api_models.catalog())
+            models.sort(key=lambda item: item["display_name"].casefold())
+            active = next((m for m in models if m["name"] == self.provider.model), None)
+            result = {
                 "schema_version": 1,
                 "active_model": self.provider.model,
-                "busy": bool(self.workspace.store.list_runs(limit=1, active_only=True)),
-                "models": sorted(models, key=lambda item: item["name"].casefold()),
-                "errors": [
+                "busy": busy,
+                "models": models if full else models[offset : offset + 30],
+                "errors": local_errors
+                + [
                     {"name": item["name"], "code": "model_inspection_unavailable"}
                     for item, _, supported in inspected
                     if supported is None
-                ],
+                ][:20],
             }
+            if self.api_models is not None:
+                display_name = self.provider.model
+                if active:
+                    display_name = active["display_name"]
+                elif self.provider.model.startswith("api:"):
+                    display_name = self.provider.model.split(":", 2)[-1]
+                result["active_model_display_name"] = display_name
+            result["total"] = len(models)
+            if not full:
+                while (
+                    result["models"]
+                    and len(json.dumps(result, ensure_ascii=False).encode()) > 48_000
+                ):
+                    result["models"].pop()
+                following = offset + len(result["models"])
+                result["next_offset"] = following if following < len(models) else None
+            return result
 
     def select(self, name: str) -> dict[str, object]:
-        catalog = self.catalog()
+        catalog = self.catalog(full=True)
         if name not in {item["name"] for item in catalog["models"]}:
             raise ValueError("model_not_available")
 
         def apply() -> dict[str, object]:
             with self._lock, sqlite3.connect(self.state_path) as connection:
+                if self.api_models is not None and name.startswith("api:"):
+                    self.api_models.resolve(name)
                 connection.execute(
                     "INSERT INTO workspace_model(id, name) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name",
                     (name,),
                 )
                 connection.commit()
-                self.provider.model = name
-            return {"schema_version": 1, "active_model": name}
+                if self.api_models is not None and name.startswith("api:"):
+                    self.provider.use_api(lambda: self.api_models.resolve(name), name)
+                else:
+                    self.provider.model = name
+            result = {"schema_version": 1, "active_model": name}
+            if self.api_models is not None:
+                result["active_model_display_name"] = next(
+                    m["display_name"] for m in catalog["models"] if m["name"] == name
+                )
+            return result
 
         return self.workspace.configure_model(apply)
 
     def status(self) -> dict[str, object]:
         with self._lock:
+            if self.api_models is not None and self.provider.model.startswith("api:"):
+                return self.api_models.status(self.provider.model)
             health = self.provider.health()
             if health.available:
                 status = {"state": "ready", "installed": True}

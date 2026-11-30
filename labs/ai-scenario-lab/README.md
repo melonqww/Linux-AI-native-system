@@ -630,3 +630,49 @@ Coverage-матрица показывает наличие и результа�
 настоящие mount points и Linux ACL. Эти механизмы остаются в Linux
 integration/smoke suite. Успешный отчёт лаборатории означает, что AI и модульная
 backend-цепочка согласованы; он не заменяет финальную проверку панели на Ubuntu.
+
+
+## Page-reader journeys
+
+`tests/test_web_reading_journey.py` connects the production HTML extractor,
+core web controller, permission gateway and runtime routes. Its default test
+uses a known page through an injected transport and a deterministic provider;
+this does not prove public-network access or model answer quality.
+
+An optional live local-model case checks known page facts through the same
+production path. From the repository root in PowerShell:
+
+```powershell
+$env:AI_NATIVE_WEB_LIVE_MODEL = 'qwen3.5:2b'
+.venv/Scripts/python.exe -m pytest labs/ai-scenario-lab/tests/test_web_reading_journey.py -q
+Remove-Item Env:AI_NATIVE_WEB_LIVE_MODEL
+```
+
+The model must already be installed and reachable; the test does not download it.
+The page still uses fixture transport. Public HTTPS access and GNOME rendering
+are separate smoke checks. These journeys extend coverage; they are not part of
+the previously published 117/117 Foundation result.
+
+
+## OCR journeys
+
+`tests/test_ocr_journey.py` использует production controller, snapshot receipts,
+engine, permission gateway и runtime routes. Детерминированные вопросы проверяются
+provider-neutral API-style stub: это не доказательство реального внешнего API.
+
+После установки Tesseract (eng/rus/osd), Poppler и Python-зависимостей из корня:
+
+```powershell
+$env:AI_NATIVE_OCR_REAL = '1'
+.venv/Scripts/python.exe -m pytest modules/documents-ocr/tests -q
+$env:AI_NATIVE_OCR_LIVE_MODEL = 'qwen3.5:2b'
+.venv/Scripts/python.exe -m pytest labs/ai-scenario-lab/tests/test_ocr_journey.py -q
+Remove-Item Env:AI_NATIVE_OCR_REAL
+Remove-Item Env:AI_NATIVE_OCR_LIVE_MODEL
+```
+
+Live case требует уже установленную доступную модель и настоящий OCR engine;
+он проверяет извлечение известных фактов из PNG, ответ и источник. Подмена
+fake OCR/provider при отсутствии ресурса не применяется. Windows Job Object и
+Linux memory boundary проверяются отдельно; реальный GNOME/portal не эмулируется
+этими tests. Новый результат не относится к старому 117/117 Foundation.

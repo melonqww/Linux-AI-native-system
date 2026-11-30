@@ -217,6 +217,7 @@ def main() -> int:
         )
         server = None
         workspace_controller = None
+        ocr_controller = None
         try:
             manager.start_for_capability("storage.watch.events")
             system_monitor_status = None
@@ -493,6 +494,8 @@ def main() -> int:
                     timeout_seconds=args.intent_timeout,
                     context_tokens=args.intent_context_tokens,
                 )
+                from .api_models import ApiModels, ModelProviderSwitch
+                provider = ModelProviderSwitch(provider)
                 model_health = provider.health()
                 state = (
                     "ready"
@@ -610,15 +613,22 @@ def main() -> int:
                 )
                 from .workspace_models import WorkspaceModelSelection
 
+                api_models = ApiModels(
+                    args.memory_database.with_suffix(".api.sqlite3"), workspace_controller,
+                )
                 workspace_models = WorkspaceModelSelection(
                     provider,
                     workspace_controller,
                     args.memory_database.with_suffix(".model.sqlite3"),
                     default_status=model_status,
+                    api_models=api_models,
                 )
-                workspace_controller.model_status = lambda: workspace_model_readiness(
-                    ollama_provider_status, workspace_models.status
-                )
+                def selected_model_readiness():
+                    selected = workspace_models.status()
+                    if selected.get("provider") == "api":
+                        return selected
+                    return workspace_model_readiness(ollama_provider_status, workspace_models.status)
+                workspace_controller.model_status = selected_model_readiness
                 for capability in plan_executor.available_capabilities():
                     required_scopes = plan_executor.permission_gateway.required_scopes(
                         capability
@@ -633,6 +643,26 @@ def main() -> int:
                                 f"module {provider_info.module_id} does not declare "
                                 f"required policy scopes for {capability}: {sorted(missing)}"
                             )
+            from .web import WebReadingController
+            from .ocr import OcrController
+            from ai_native_ocr import OcrEngine
+
+            web_controller = WebReadingController(
+                args.memory_database.with_suffix(".web.sqlite3"),
+                workspace=workspace_controller,
+                available=lambda: "browser.page.read" in registry.available_capabilities(),
+            )
+            ocr_controller = OcrController(
+                args.memory_database.with_suffix(".ocr.sqlite3"),
+                engine=OcrEngine(
+                    tesseract=os.environ.get("AI_NATIVE_OCR_TESSERACT", "tesseract"),
+                    pdftoppm=os.environ.get("AI_NATIVE_OCR_PDFTOPPM", "pdftoppm"),
+                    tessdata_dir=os.environ.get("AI_NATIVE_OCR_TESSDATA_DIR"),
+                ),
+                allowed_roots=(Path.home(),), workspace=workspace_controller,
+                available=lambda: "documents.ocr.extract" in registry.available_capabilities(),
+                recover=False,
+            )
             application = QueryRuntimeApplication(
                 query_service,
                 scheduler_status=lambda: manager.health_details("storage.watch"),
@@ -648,6 +678,8 @@ def main() -> int:
                 model_catalog=model_catalog,
                 model_decision=model_decision,
                 workspace_models=workspace_models,
+                web_controller=web_controller,
+                ocr_controller=ocr_controller,
                 ollama_provider_status=ollama_provider_status,
                 ollama_provider_decision=ollama_provider_decision,
                 software_snapshot=software_snapshot,
@@ -681,6 +713,7 @@ def main() -> int:
                 )
             if software_module_id is not None:
                 manager.invoke(software_module_id, "activate", timeout=15)
+            ocr_controller.activate()
             # Recovery is deliberately delayed until this process has acquired
             # the unique runtime transport. A losing second instance must not
             # mark the active daemon's tasks as interrupted.
@@ -707,6 +740,8 @@ def main() -> int:
         finally:
             if server is not None:
                 server.server_close()
+            if ocr_controller is not None:
+                ocr_controller.close()
             if workspace_controller is not None:
                 workspace_controller.close()
             manager.stop_all()

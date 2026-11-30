@@ -28,6 +28,10 @@ from .ollama import (
     OllamaProviderError,
     OllamaUnavailableError,
 )
+from .openai_compatible import (
+    OpenAICompatibleModelProvider, OpenAICompatibleProviderError,
+    OpenAICompatibleUnavailableError, OpenAICompatibleHealth, normalize_api_base_url,
+)
 from .validation import IntentValidationError, IntentValidator
 from .destinations import destination_role
 
@@ -47,6 +51,11 @@ __all__ = [
     "ModelHistoryMessage",
     "ModelTurn",
     "ModelTurnKind",
+    "OpenAICompatibleModelProvider",
+    "OpenAICompatibleProviderError",
+    "OpenAICompatibleUnavailableError",
+    "OpenAICompatibleHealth",
+    "normalize_api_base_url",
     "OllamaHealth",
     "OllamaModelProvider",
     "OllamaProviderError",

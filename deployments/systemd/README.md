@@ -60,3 +60,24 @@ runtime не создаёт второй daemon и отдельное храни
 
 Служба хранит SQLite и audit-файл в
 `${XDG_DATA_HOME:-~/.local/share}/ai-native-linux`, а не внутри Git-репозитория.
+
+
+## Локальный OCR
+
+Панельный installer устанавливает Python-зависимости, включая Pillow. Для
+изображений и сканированных PDF в Ubuntu отдельно установите системные утилиты:
+
+```bash
+sudo apt install tesseract-ocr tesseract-ocr-rus poppler-utils
+```
+
+Проверьте `tesseract --list-langs` (нужны eng/rus; osd используется для ориентации)
+и `pdftoppm -v`. OCR не скачивает утилиты или языки скрыто. При их отсутствии
+настройки показывают ограничение; native PDF text остаётся доступен.
+См. [upstream Tesseract installation](https://github.com/tesseract-ocr/tessdoc/blob/main/Installation.md).
+
+Для явно настроенной установки runtime принимает в своём окружении
+`AI_NATIVE_OCR_TESSERACT`, `AI_NATIVE_OCR_PDFTOPPM` и `AI_NATIVE_OCR_TESSDATA_DIR`.
+Это доверенные локальные executable/data paths, не поля model arguments или API
+пользователя. После изменения runtime.env перезапустите user service.
+Тестовая portable установка из tmp не выбирается production-кодом автоматически.

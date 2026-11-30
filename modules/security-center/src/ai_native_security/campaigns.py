@@ -150,7 +150,7 @@ class CampaignScanner:
                 ids = self._record_findings(result)
                 remaining = MAX_RETURNED_FINDING_IDS - len(finding_ids)
                 finding_ids.extend(ids[: max(0, remaining)])
-            elif result.verdict == "unknown":
+            if result.status != "completed" or result.verdict == "unknown":
                 unknown += 1
             if result.status == "rejected":
                 skipped += 1
@@ -255,8 +255,11 @@ class CampaignScanner:
                     continue
                 if stat.S_ISREG(info.st_mode):
                     yield path.relative_to(root).as_posix(), info.st_size
-                elif stat.S_ISDIR(info.st_mode) and depth < max_depth:
-                    directories.append(path)
+                elif stat.S_ISDIR(info.st_mode):
+                    if depth < max_depth:
+                        directories.append(path)
+                    else:
+                        yield None, 0
             for child in reversed(directories):
                 pending.append((child, depth + 1))
 

@@ -1,5 +1,13 @@
 # Intent Compiler v1
 
+Ollama и OpenAI-совместимый API используют `SemanticModelProvider`: общие
+классификация, маршрутизация, проверки аргументов, compile, чат и итоговые ответы.
+Транспорт локального Ollama отделён от `OpenAICompatibleModelProvider`
+(`GET /models`, `POST /chat/completions`). Настройками URL/ключа и видимости моделей
+владеет runtime; [контракт API](../../Architecture/api/api-model-connections-v1.md)
+описывает хранение ключа и ограничения совместимости. Выбор API не меняет схемы
+валидации намерений, Permission Gateway или подтверждений действий.
+
 По ADR-021 Ollama adapter не принимает выдуманную destination role: она должна
 разрешаться из пользовательского текста. Имя папки Private не является ролью.
 Неопределённое назначение возвращает ModelTurnKind.CLARIFICATION с ключом

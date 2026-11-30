@@ -301,10 +301,10 @@ def _run_scan_job(
                 else "partial"
             ),
             "verdict": result.verdict if not was_cancelled else "unknown",
-            "scanned_files": int(result.status == "completed"),
+            "scanned_files": int(result.status != "rejected"),
             "scanned_bytes": result.size_bytes or 0,
             "threat_files": int(result.verdict == "malware_detected"),
-            "unknown_files": int(result.verdict == "unknown"),
+            "unknown_files": int(result.status != "completed" or result.verdict == "unknown"),
             "skipped_files": int(result.status == "rejected"),
             "error_code": "scan_cancelled" if was_cancelled else result.error_code,
         }

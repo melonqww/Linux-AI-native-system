@@ -22,11 +22,16 @@ jobs:
           python-version: "3.12"
       - name: Install GJS runtime for native IPC integration
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install --yes gjs
+        run: sudo apt-get update && sudo apt-get install --yes gjs tesseract-ocr tesseract-ocr-rus poppler-utils fonts-dejavu-core
       - name: Install test dependencies
-        run: python -m pip install --disable-pip-version-check pytest pypdf zstandard
+        run: python -m pip install --disable-pip-version-check pytest "pypdf>=5,<7" zstandard "Pillow>=12,<14" "keyring>=25,<26"
       - name: Run repository tests
         run: python -m pytest -q
+      - name: Validate real local OCR on Ubuntu
+        if: runner.os == 'Linux'
+        env:
+          AI_NATIVE_OCR_REAL: "1"
+        run: python -m pytest modules/documents-ocr/tests -q
       - name: Compile Python sources
         run: python -m compileall -q services modules apps labs/ai-scenario-lab/src
       - name: Validate GNOME extension JavaScript syntax

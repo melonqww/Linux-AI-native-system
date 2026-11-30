@@ -1311,3 +1311,18 @@
     font-size: 10px;
     padding: 6px 7px;
 }
+
+
+.ai-settings-entry {
+    background-color: #292929;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    color: #ededed;
+    padding: 10px 12px;
+    margin: 6px 0;
+    font-size: 13px;
+}
+
+.ai-settings-entry:focus {
+    border-color: rgba(255, 255, 255, 0.45);
+}

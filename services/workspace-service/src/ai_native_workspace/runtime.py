@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from copy import deepcopy
 import re
 from pathlib import PurePosixPath
@@ -118,10 +119,31 @@ class WorkspaceRuntime:
         )
         self._slots = BoundedSemaphore(max_pending)
         self._configuration_lock = RLock()
+        self._model_sessions = 0
+
+    def is_busy(self) -> bool:
+        with self._configuration_lock:
+            return bool(
+                getattr(self, "_model_sessions", 0)
+                or self.store.list_runs(limit=1, active_only=True)
+            )
+
+    @contextmanager
+    def model_session(self):
+        """Reserve the shared model for a read-only source question."""
+        with self._configuration_lock:
+            if self.is_busy():
+                raise WorkspaceBusyError("workspace_model_busy")
+            self._model_sessions += 1
+        try:
+            yield
+        finally:
+            with self._configuration_lock:
+                self._model_sessions -= 1
 
     def configure_model(self, apply: Callable[[], object]) -> object:
         with self._configuration_lock:
-            if self.store.list_runs(limit=1, active_only=True):
+            if self.is_busy():
                 raise WorkspaceBusyError("workspace_model_busy")
             return apply()
 
@@ -140,6 +162,8 @@ class WorkspaceRuntime:
         ):
             raise ValueError("invalid attachments")
         with self._configuration_lock:
+            if getattr(self, "_model_sessions", 0):
+                raise WorkspaceBusyError("workspace_model_busy")
             return self._submit_locked(normalized, transport_context, attachments)
 
     def _submit_locked(

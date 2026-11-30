@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "module_id": "documents.ocr",
+  "display_name": "Document OCR",
+  "description": "Extracts local page-aware text from explicitly selected staged documents.",
+  "module_version": "0.1.0",
+  "core_api": "1",
+  "capabilities": [
+    {
+      "id": "documents.ocr.extract",
+      "description": "Extract text from an explicitly selected document identified by a server-owned reference.",
+      "input_schema": {"type": "object", "properties": {"source_id": {"type": "string"}}, "required": ["source_id"], "additionalProperties": false},
+      "requested_permissions": ["filesystem.read-content"]
+    }
+  ],
+  "dependencies": [],
+  "optional_dependencies": [],
+  "requested_permissions": ["filesystem.read-content"],
+  "lifecycle": "on-demand",
+  "resource_class": "medium",
+  "default_enabled": true,
+  "entrypoint": {"kind": "python-service", "module": "ai_native_ocr", "python_path": "src"}
+}

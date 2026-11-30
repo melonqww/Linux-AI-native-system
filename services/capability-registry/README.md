@@ -39,6 +39,6 @@ python -m ai_native_capabilities clear-quarantine documents.index
 - повторный sync не сбрасывает пользовательский выбор enable/disable;
 - manifest объявляет запрашиваемые права, но не выдаёт их модулю.
 
-Текущая версия является Registry, а не process supervisor: она ещё не запускает
-entrypoint, не выполняет health checks и не выдаёт permission scopes. Эти
-операции добавляются следующим слоем Module Manager поверх стабильного Registry.
+Запуск entrypoint и health checks выполняет существующий
+[Module Manager](../module-manager/README.md) поверх Registry.
+Выдача полномочий принадлежит Permission Gateway; manifest только запрашивает их.

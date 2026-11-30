@@ -59,8 +59,8 @@ export class RuntimeClient {
         return this.request('POST', '/v1/models/catalog');
     }
 
-    workspaceModels() {
-        return this.request('POST', '/v1/workspace/models', {}, 30_000);
+    workspaceModels(offset = 0) {
+        return this.request('POST', '/v1/workspace/models', offset ? {offset} : {}, 30_000);
     }
 
     selectWorkspaceModel(name) {

@@ -251,7 +251,7 @@ read API. Контракт: [`API v4`](../../Architecture/api/security-center-fi
 Критерий этапа: deny, timeout, replay, path race и crash не приводят к скрытому
 изменению файла.
 
-## Этап 5 — Security Campaign реализован; Linux integration следующий
+## Этап 5 — Security Campaign и Linux integration реализованы
 
 После стабилизации production-контрактов существующая `AI Scenario Lab` получила
 третий отдельный контур `Security Campaign`. Он импортирует реальные
@@ -282,9 +282,9 @@ Linux integration разделён на две части:
 
 Панель показывает status, шесть Ubuntu posture checks и до 10 активных findings
 через отдельный read-only snapshot. Endpoint доступен только по authenticated
-Unix IPC; loopback fallback его не публикует. Следующий продуктовый этап —
-выбор trusted resource, quick/full и фоновые jobs с прогрессом, отменой, историей,
-opt-in автоматическим quick scan и approval-поток карантина реализованы. Release
+Unix IPC; loopback fallback его не публикует. Выбор trusted resource, quick/full
+и фоновые jobs с прогрессом, отменой, историей, opt-in автоматическим quick scan
+и approval-поток карантина реализованы. Release
 gate `1.0.0` закрыт: production tests, внешний Security Campaign, Python compile
 и JavaScript syntax/presenter tests проходят. Дальнейшее развитие относится к
 post-MVP возможностям из `SECURITY-LAB.md`.

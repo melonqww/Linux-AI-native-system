@@ -10,6 +10,9 @@ import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {RuntimeClient, RuntimeRequestError} from './runtime-client.js';
+import {createWebSettings} from './web-settings.js';
+import {createOcrSettings} from './ocr-settings.js';
+import {createApiSettings} from './api-settings.js';
 import {
     approvalPresentation,
     compilationMessage,
@@ -569,7 +572,7 @@ class ChatView extends St.BoxLayout {
             }
             this._providerStatus = snapshot?.provider ?? null;
             if (typeof snapshot?.active_model === 'string')
-                this._modelLabel.set_text(snapshot.active_model);
+                this._modelLabel.set_text(snapshot.active_model_display_name ?? snapshot.active_model);
             this._inferencePollDelayMs = [
                 'provider_preparing',
                 'models_preparing',
@@ -842,7 +845,7 @@ class ChatView extends St.BoxLayout {
                 this._modelDialog = null;
         });
         dialog.contentLayout.add_child(new St.Label({text: 'Модель для рабочей области', style_class: 'ai-model-dialog-title'}));
-        const description = new St.Label({text: 'Установленные модели Ollama для текстового диалога. Выбор сохраняется для следующих задач.', style_class: 'ai-model-dialog-description'});
+        const description = new St.Label({text: 'Локальные модели Ollama и включённые API-модели. Выбор сохраняется для следующих задач.', style_class: 'ai-model-dialog-description'});
         description.clutter_text.line_wrap = true;
         dialog.contentLayout.add_child(description);
         const scroll = new St.ScrollView({style_class: 'ai-model-dialog-scroll', x_expand: true});
@@ -881,9 +884,11 @@ class ChatView extends St.BoxLayout {
                 return;
             const text = error?.code === 'workspace_model_busy'
                 ? 'Дождитесь завершения текущей задачи или ответьте на запрос подтверждения.'
+                : error?.code === 'api_key_required'
+                    ? 'Ключ API недоступен. Введите его заново в настройках моделей.'
                 : error?.code === 'model_not_available'
                     ? 'Эта модель больше недоступна для диалога. Обновите список.'
-                    : 'Не удалось получить или выбрать модель. Проверьте подключение к Ollama.';
+                    : 'Не удалось получить или выбрать модель. Проверьте подключение и настройки моделей.';
             message(text);
             const retry = new St.Button({label: 'Обновить список', style_class: 'ai-model-dialog-retry', can_focus: true});
             retry.connect('clicked', () => load());
@@ -905,7 +910,7 @@ class ChatView extends St.BoxLayout {
                 this._baseModelPromptShown = false;
                 if (this._disposed)
                     return;
-                this._modelLabel.set_text(result.active_model);
+                this._modelLabel.set_text(result.active_model_display_name ?? result.active_model);
                 if (alive())
                     dialog.close();
                 this._loadInferenceLifecycle();
@@ -920,7 +925,7 @@ class ChatView extends St.BoxLayout {
                     scheduleRefresh();
             }
         };
-        const load = async (showLoading = true) => {
+        const load = async (showLoading = true, offset = 0) => {
             if (!alive() || loading || this._modelSelectionInFlight)
                 return;
             loading = true;
@@ -929,18 +934,18 @@ class ChatView extends St.BoxLayout {
                 message('Получаю список моделей…');
             try {
                 const catalog = typeof this._runtime.workspaceModels === 'function'
-                    ? await this._runtime.workspaceModels()
-                    : await this._runtime.request('POST', '/v1/workspace/models', {});
+                    ? await this._runtime.workspaceModels(offset)
+                    : await this._runtime.request('POST', '/v1/workspace/models', offset ? {offset} : {});
                 if (!alive())
                     return;
-                this._modelLabel.set_text(catalog.active_model);
+                this._modelLabel.set_text(catalog.active_model_display_name ?? catalog.active_model);
                 const models = Array.isArray(catalog.models) ? catalog.models : [];
                 const errors = Array.isArray(catalog.errors) ? catalog.errors : [];
                 message(catalog.busy
                     ? 'Выбор станет доступен после завершения текущей задачи.'
                     : models.length ? 'Выберите модель для следующих запросов.'
                         : errors.length ? 'Не удалось проверить установленные модели. Обновите список.'
-                            : 'В Ollama пока нет установленных моделей для диалога.');
+                            : 'Нет доступных моделей. Установите модель Ollama или включите API-модели в настройках.');
                 if (errors.length && models.length) {
                     const warning = new St.Label({
                         text: `Не удалось проверить моделей: ${errors.length}. Остальные доступны.`,
@@ -959,12 +964,22 @@ class ChatView extends St.BoxLayout {
                     const label = new St.Label({text: model.display_name, style_class: 'ai-model-dialog-name'});
                     label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
                     info.add_child(label);
-                    info.add_child(new St.Label({text: `${selected ? 'Текущая модель · ' : ''}${formatBytes(model.size_bytes)}`, style_class: 'ai-model-dialog-meta'}));
+                    info.add_child(new St.Label({text: `${selected ? 'Текущая модель · ' : ''}${model.provider === 'api' ? 'API' : `Ollama · ${formatBytes(model.size_bytes)}`}`, style_class: 'ai-model-dialog-meta'}));
                     content.add_child(info);
                     content.add_child(new St.Icon({icon_name: selected ? 'object-select-symbolic' : 'go-next-symbolic', style_class: 'ai-model-dialog-check'}));
                     row.set_child(content);
                     row.connect('clicked', () => select(model.name));
                     list.add_child(row);
+                }
+                if (offset > 0) {
+                    const previous = new St.Button({label: '‹ Предыдущие модели', style_class: 'ai-model-dialog-retry', can_focus: true});
+                    previous.connect('clicked', () => load(true, Math.max(0, offset - 30)));
+                    list.add_child(previous);
+                }
+                if (catalog.next_offset !== null && catalog.next_offset !== undefined) {
+                    const next = new St.Button({label: 'Следующие модели ›', style_class: 'ai-model-dialog-retry', can_focus: true});
+                    next.connect('clicked', () => load(true, catalog.next_offset));
+                    list.add_child(next);
                 }
                 if (catalog.busy)
                     scheduleRefresh();
@@ -1431,6 +1446,46 @@ class SettingsView extends St.Widget {
         }
     }
 
+    _openApiModels() {
+        this._stopSoftwarePolling();
+        this._softwareGeneration += 1;
+        this._clearContent();
+        this._content.add_child(createApiSettings({
+            runtime: this._runtime,
+            onBack: () => this._buildSettings(),
+        }));
+        this._scroll.get_vadjustment().value = 0;
+    }
+
+    _openWebReader() {
+        this._stopSoftwarePolling();
+        this._softwareGeneration += 1;
+        this._clearContent();
+        this._content.add_child(createWebSettings({
+            runtime: this._runtime,
+            onBack: () => this._buildSettings(),
+        }));
+        this._scroll.get_vadjustment().value = 0;
+    }
+
+    _openOcrReader() {
+        this._stopSoftwarePolling();
+        this._softwareGeneration += 1;
+        this._clearContent();
+        this._content.add_child(createOcrSettings({
+            runtime: this._runtime,
+            onBack: () => this._buildSettings(),
+            accentColor: ACCENT_COLORS.find(option => option.id === this._settings.get_string('accent-color'))?.color ?? null,
+            chooseFile: async () => {
+                const uri = await chooseLocalSecurityTarget(false, 'Выберите изображение или PDF');
+                if (!uri) return null;
+                homeRelativePathFromUri(uri);
+                return Gio.File.new_for_uri(uri).get_path();
+            },
+        }));
+        this._scroll.get_vadjustment().value = 0;
+    }
+
     _buildSettings() {
         this._stopSoftwarePolling();
         this._softwareGeneration += 1;
@@ -1461,6 +1516,33 @@ class SettingsView extends St.Widget {
             () => this._openSoftware('catalog'),
         ));
         this._content.add_child(software);
+
+        const models = this._card('Модели');
+        models.add_child(this._navigationRow(
+            'Локальные и API-модели',
+            'Подключение сервиса, ключ и доступные модели',
+            'Открыть ›',
+            () => this._openApiModels(),
+        ));
+        this._content.add_child(models);
+
+        const documents = this._card('Документы');
+        documents.add_child(this._navigationRow(
+            'Распознавание текста',
+            'Изображения, сканированные PDF и вопросы по документу',
+            'Открыть ›',
+            () => this._openOcrReader(),
+        ));
+        this._content.add_child(documents);
+
+        const web = this._card('Сайты');
+        web.add_child(this._navigationRow(
+            'Чтение публичных страниц',
+            'Текст страницы, источник и вопросы модели',
+            'Открыть ›',
+            () => this._openWebReader(),
+        ));
+        this._content.add_child(web);
 
         const notifications = this._card('Уведомления');
         notifications.add_child(this._switchRow(
@@ -2671,7 +2753,7 @@ function unpackPortalValue(value) {
     return value instanceof GLib.Variant ? value.deep_unpack() : value;
 }
 
-function chooseLocalSecurityTarget(directory = false) {
+function chooseLocalSecurityTarget(directory = false, title = null) {
     return new Promise((resolve, reject) => {
         const token = `security_${GLib.uuid_string_random().replaceAll('-', '_')}`;
         const sender = Gio.DBus.session.get_unique_name()
@@ -2718,7 +2800,7 @@ function chooseLocalSecurityTarget(directory = false) {
             'OpenFile',
             new GLib.Variant('(ssa{sv})', [
                 '',
-                directory ? 'Выберите папку для проверки' : 'Выберите файл для проверки',
+                title ?? (directory ? 'Выберите папку для проверки' : 'Выберите файл для проверки'),
                 options,
             ]),
             new GLib.VariantType('(o)'),
@@ -3207,6 +3289,16 @@ class SidebarView extends St.Widget {
         }
     }
 
+    _stopSecurityJobTracking() {
+        if (this._securityJobPollSourceId)
+            GLib.Source.remove(this._securityJobPollSourceId);
+        this._securityJobPollSourceId = 0;
+        this._securityJobId = null;
+        this._securityScanInFlight = false;
+        this._securityCancelButton.hide();
+        this._setSecurityScanBusy(false);
+    }
+
     async _pollSecurityJob() {
         const jobId = this._securityJobId;
         if (!jobId || this._securityJobPollInFlight)
@@ -3221,16 +3313,28 @@ class SidebarView extends St.Widget {
             if (view.final) {
                 const scanTitle = SECURITY_SCAN_TITLES[job.target] ?? 'Проверка';
                 notifyUser(`${scanTitle} завершена`, `${view.title}. ${view.detail}`);
-                this._securityJobId = null;
-                this._securityJobPollSourceId = 0;
-                this._securityScanInFlight = false;
-                this._securityCancelButton.hide();
-                this._setSecurityScanBusy(false);
+                this._stopSecurityJobTracking();
                 await this._refreshSecurity();
             }
         } catch (_error) {
-            if (!this._disposed)
-                this._securityScanResult.set_text('Не удалось получить прогресс проверки.');
+            if (this._disposed || this._securityJobId !== jobId)
+                return;
+            this._securityScanResult.set_text('Нет связи с проверкой. Повторяю подключение…');
+            try {
+                const active = await this._runtime.securityJobStatus();
+                if (this._disposed || this._securityJobId !== jobId)
+                    return;
+                if (active?.job_id) {
+                    this._securityJobId = active.job_id;
+                    this._renderSecurityJob(active);
+                } else if (active?.job === null) {
+                    this._stopSecurityJobTracking();
+                    this._securityScanResult.set_text('Активных проверок нет. Последние результаты доступны в истории.');
+                    await this._refreshSecurity();
+                }
+            } catch (_discoveryError) {
+                // Keep the job reserved while its actual state is unknown.
+            }
         } finally {
             this._securityJobPollInFlight = false;
         }
@@ -3326,6 +3430,8 @@ class SidebarView extends St.Widget {
 
     _securityQuarantineItem(item) {
         const row = this._securityItem(item);
+        if (item.canRestore === false)
+            return row;
         const action = new St.Button({
             label: 'Восстановить',
             style_class: 'ai-sidebar-action',
@@ -3830,6 +3936,8 @@ class SidebarView extends St.Widget {
             const view = securityPresentation(snapshot);
             this._renderSecuritySettings(settings);
             this._renderSecurityHistory(history);
+            if (active?.job === null && this._securityJobId)
+                this._stopSecurityJobTracking();
             if (active?.job_id && !this._securityJobId) {
                 this._securityJobId = active.job_id;
                 this._securityScanInFlight = true;

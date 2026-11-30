@@ -3,7 +3,7 @@
 Основной набор запускается одинаково на Windows и Ubuntu:
 
 ```powershell
-python -m pip install pytest pypdf zstandard
+python -m pip install pytest "pypdf>=5,<7" zstandard "Pillow>=12,<14" "keyring>=25,<26"
 python -m pytest -q
 python -m compileall -q services modules apps tests labs/ai-scenario-lab/src
 node --check apps/desktop-panel/gnome-extension/extension.js

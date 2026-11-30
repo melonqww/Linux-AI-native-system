@@ -7,6 +7,8 @@ Backend-контракт для отображения установки лок
 Для обычного frontend-потока предпочтителен единый
 [`inference-lifecycle-v1`](inference-lifecycle-v1.md), который учитывает
 готовность Ollama. Этот низкоуровневый API остаётся для решений по моделям.
+Ручной выбор уже установленной модели описан отдельно в
+[Workspace Model Selection](workspace-model-selection-v1.md).
 
 Оба метода доступны только через защищённый Unix socket с проверкой peer
 credentials. Loopback HTTP возвращает `403 secure_transport_required`.
@@ -42,7 +44,7 @@ credentials. Loopback HTTP возвращает `403 secure_transport_required`.
 
 Стабильные `model_id`:
 
-- `workspace.qwen` — обязательная базовая модель Workspace;
+- `workspace.qwen` — базовая модель Workspace по умолчанию;
 - `assistant.llama` — необязательная Llama 3.2 3B;
 - `semantic.selector` — необязательная multilingual embedding-модель для
   выбора module-owned capabilities. Её отсутствие не блокирует Workspace.
@@ -68,6 +70,8 @@ Frontend показывает окно только при `prompt_required: tru
 Ответ содержит актуальную запись выбранной модели в том же формате, что элемент
 `models`. Для прогресса frontend периодически повторяет запрос каталога.
 
-Установка LLaMA не меняет модель Workspace автоматически. Модельный routing по
-ролям будет отдельным контрактом, поэтому необязательная модель не может
-неожиданно изменить поведение базового общения.
+Установка LLaMA не меняет модель Workspace автоматически. Пользователь может
+явно выбрать её или другую установленную текстовую модель через
+[Workspace Model Selection](workspace-model-selection-v1.md). В едином lifecycle
+обязательность базовой модели учитывает этот выбор. Автоматического routing
+между несколькими генеративными моделями по типу задачи пока нет.

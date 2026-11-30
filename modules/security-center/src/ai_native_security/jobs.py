@@ -63,6 +63,8 @@ class SecurityJobManager:
         if mode not in {"quick", "full", "single"}:
             raise ValueError("invalid_scan_job")
         with self._lock:
+            if self._closed.is_set():
+                raise ValueError("scan_job_manager_closed")
             if self._active_job_id is not None:
                 active = self._jobs.get(self._active_job_id)
                 if active is not None and active["state"] not in _FINAL_STATES:
@@ -168,23 +170,34 @@ class SecurityJobManager:
         return self.settings()
 
     def close(self) -> None:
-        self._closed.set()
         with self._lock:
+            self._closed.set()
             for event in self._cancel_events.values():
                 event.set()
+            for job in self._jobs.values():
+                if job["state"] not in _FINAL_STATES:
+                    job.update(state="failed", verdict="unknown", error_code="scan_interrupted",
+                               finished_at=self._timestamp(time.time()))
+                    self._persist(job)
+            self._active_job_id = None
         self._scheduler.join(timeout=1)
 
     def _run(self, job_id: str, payload: dict[str, object]) -> None:
         with self._lock:
             job = self._jobs[job_id]
+            if self._closed.is_set():
+                return
             started = time.time()
-            job["state"] = "running"
+            if not self._cancel_events[job_id].is_set():
+                job["state"] = "running"
             job["started_at"] = self._timestamp(started)
             job["_started_epoch"] = started
             self._persist(job)
 
         def progress(values: dict[str, int]) -> None:
             with self._lock:
+                if self._closed.is_set():
+                    return
                 current = self._jobs[job_id]
                 for field in (
                     "scanned_files",
@@ -196,14 +209,19 @@ class SecurityJobManager:
                     current[field] = max(0, int(values.get(field, current[field])))
 
         try:
-            result = self._runner(
-                payload,
-                progress,
-                self._cancel_events[job_id].is_set,
-            )
+            if self._cancel_events[job_id].is_set():
+                result = {"status": "cancelled", "verdict": "unknown"}
+            else:
+                result = self._runner(
+                    payload,
+                    progress,
+                    self._cancel_events[job_id].is_set,
+                )
             if not isinstance(result, dict):
                 raise RuntimeError("invalid_scan_job_result")
             with self._lock:
+                if self._closed.is_set():
+                    return
                 job = self._jobs[job_id]
                 for field in (
                     "verdict",
@@ -218,28 +236,34 @@ class SecurityJobManager:
                         job[field] = result[field]
                 state = result.get("status")
                 job["state"] = state if state in _FINAL_STATES else "failed"
-                if self._cancel_events[job_id].is_set() and job["state"] != "completed":
+                if self._cancel_events[job_id].is_set():
                     job["state"] = "cancelled"
+                    if job["verdict"] != "malware_detected":
+                        job["verdict"] = "unknown"
                     job["error_code"] = "scan_cancelled"
         except Exception:
             with self._lock:
+                if self._closed.is_set():
+                    return
                 job = self._jobs[job_id]
-                job["state"] = "failed"
+                was_cancelled = self._cancel_events[job_id].is_set()
+                job["state"] = "cancelled" if was_cancelled else "failed"
                 job["verdict"] = "unknown"
-                job["error_code"] = "scan_job_failed"
+                job["error_code"] = "scan_cancelled" if was_cancelled else "scan_job_failed"
         finally:
             with self._lock:
-                job = self._jobs[job_id]
-                finished = time.time()
-                job["finished_at"] = self._timestamp(finished)
-                started_epoch = job.get("_started_epoch")
-                job["elapsed_seconds"] = max(
-                    0, int(finished - float(started_epoch or finished))
-                )
-                self._persist(job)
-                if self._active_job_id == job_id:
-                    self._active_job_id = None
-                self._cancel_events.pop(job_id, None)
+                if not self._closed.is_set():
+                    job = self._jobs[job_id]
+                    finished = time.time()
+                    job["finished_at"] = self._timestamp(finished)
+                    started_epoch = job.get("_started_epoch")
+                    job["elapsed_seconds"] = max(
+                        0, int(finished - float(started_epoch or finished))
+                    )
+                    self._persist(job)
+                    if self._active_job_id == job_id:
+                        self._active_job_id = None
+                    self._cancel_events.pop(job_id, None)
 
     def _scheduler_loop(self) -> None:
         while not self._closed.wait(30):

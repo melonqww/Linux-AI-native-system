@@ -48,6 +48,9 @@ class RuntimeApplication(Protocol):
     def inference_lifecycle(self, payload: dict[str, object]) -> dict[str, object]: ...
     def workspace_model_catalog(self, payload: dict[str, object]) -> dict[str, object]: ...
     def select_workspace_model(self, payload: dict[str, object]) -> dict[str, object]: ...
+    def api_model_operation(self, operation: str, payload: dict[str, object]) -> dict[str, object]: ...
+    def web_operation(self, operation: str, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]: ...
+    def ocr_operation(self, operation: str, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]: ...
     def storage_volumes(self, payload: dict[str, object]) -> dict[str, object]: ...
     def storage_permission(self, payload: dict[str, object]) -> dict[str, object]: ...
     def software_snapshot(self, payload: dict[str, object]) -> dict[str, object]: ...
@@ -172,6 +175,9 @@ class RuntimeRouter:
                     "security.posture.scan",
                     "security.files.scan",
                     "security.scan.run",
+                    "api.settings",
+                    "api.connect",
+                    "api.models",
                 }
                 capabilities = [item for item in capabilities if item not in restricted]
             return RuntimeResponse(200, {"capabilities": capabilities})
@@ -211,10 +217,48 @@ class RuntimeRouter:
             return RuntimeResponse(200, self.application.system_status(payload))
         if path == "/v1/system-updates/check":
             return RuntimeResponse(200, self.application.check_system_updates(payload))
+        if path in {"/v1/api/settings", "/v1/api/connect", "/v1/api/models"}:
+            if not self.allow_r1:
+                return self.error(403, "secure_transport_required", False, request_id)
+            from .api_models import ApiModelsError
+            from ai_native_workspace import WorkspaceBusyError
+            try:
+                return RuntimeResponse(200, self.application.api_model_operation(path.rsplit("/", 1)[1], payload))
+            except ApiModelsError as error:
+                return self.error(error.status, error.code, error.status >= 500, request_id)
+            except WorkspaceBusyError:
+                return self.error(409, "workspace_model_busy", True, request_id)
+        if path in {"/v1/ocr/settings", "/v1/ocr/prepare", "/v1/ocr/start", "/v1/ocr/status", "/v1/ocr/cancel", "/v1/ocr/ask"}:
+            if not self.allow_r1:
+                return self.error(403, "secure_transport_required", False, request_id)
+            from .ocr import OcrOperationError
+            from ai_native_workspace import WorkspaceBusyError
+            try:
+                return RuntimeResponse(200, self.application.ocr_operation(
+                    path.rsplit("/", 1)[1], payload, transport_context=transport_context,
+                ))
+            except OcrOperationError as error:
+                return self.error(error.status, error.code, error.retryable, request_id)
+            except WorkspaceBusyError:
+                return self.error(409, "workspace_model_busy", True, request_id)
+        if path in {"/v1/web/settings", "/v1/web/read", "/v1/web/ask"}:
+            if not self.allow_r1:
+                return self.error(403, "secure_transport_required", False, request_id)
+            from .web import WebOperationError
+            from ai_native_workspace import WorkspaceBusyError
+            try:
+                return RuntimeResponse(200, self.application.web_operation(
+                    path.rsplit("/", 1)[1], payload, transport_context=transport_context,
+                ))
+            except WebOperationError as error:
+                return self.error(error.status, error.code, error.retryable, request_id)
+            except WorkspaceBusyError:
+                return self.error(409, "workspace_model_busy", True, request_id)
         if path in {"/v1/workspace/models", "/v1/workspace/model/select"}:
             if not self.allow_r1:
                 return self.error(403, "secure_transport_required", False, request_id)
             from ai_native_workspace import WorkspaceBusyError
+            from .api_models import ApiModelsError
 
             operation = (
                 self.application.workspace_model_catalog
@@ -225,6 +269,8 @@ class RuntimeRouter:
                 return RuntimeResponse(200, operation(payload))
             except WorkspaceBusyError:
                 return self.error(409, "workspace_model_busy", True, request_id)
+            except ApiModelsError as error:
+                return self.error(error.status, error.code, error.status >= 500, request_id)
             except ValueError:
                 return self.error(400, "model_not_available", False, request_id)
         if path in {"/v1/models/catalog", "/v1/models/respond"}:
@@ -348,10 +394,15 @@ class RuntimeRouter:
                 if path == "/v1/workspace/submit"
                 else self.application.workspace_approval
             )
-            return RuntimeResponse(
-                202 if path == "/v1/workspace/submit" else 200,
-                asdict(operation(payload, transport_context=transport_context)),
-            )
+            from ai_native_workspace import WorkspaceBusyError
+            try:
+                return RuntimeResponse(
+                    202 if path == "/v1/workspace/submit" else 200,
+                    asdict(operation(payload, transport_context=transport_context)),
+                )
+            except WorkspaceBusyError as error:
+                code = "workspace_model_busy" if str(error) == "workspace_model_busy" else "workspace_busy"
+                return self.error(409, code, True, request_id)
         if path in {
             "/v1/workspace/messages",
             "/v1/workspace/runs",

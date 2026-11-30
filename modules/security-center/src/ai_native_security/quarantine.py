@@ -5,12 +5,14 @@ from __future__ import annotations
 from collections.abc import Collection
 from contextlib import contextmanager
 import errno
+import ctypes
 import hashlib
 import os
 from pathlib import Path
 import re
 import sqlite3
 import stat
+import sys
 from typing import Iterator, Mapping
 from uuid import UUID, uuid4
 
@@ -98,6 +100,7 @@ class QuarantineManager:
                 "WHERE state = 'awaiting_confirmation'"
             )
         self._harden_storage()
+        self._recover_interrupted()
 
     def prepare(self, finding_id: object) -> dict[str, object]:
         finding = self._findings.get(finding_id)
@@ -146,23 +149,28 @@ class QuarantineManager:
         if os.path.lexists(destination):
             return self._failed(record, "quarantine_destination_exists")
         try:
-            os.replace(source, destination)
+            _move_no_replace(source, destination)
         except OSError as error:
-            code = "cross_device_quarantine_unsupported" if error.errno == errno.EXDEV else "quarantine_move_failed"
+            code = ("cross_device_quarantine_unsupported" if error.errno == errno.EXDEV
+                    else "atomic_move_unsupported" if _unsupported_move(error)
+                    else "quarantine_move_failed")
             return self._failed(record, code)
         try:
             if _hash_regular_file(destination) != record["sha256"]:
-                self._rollback_move(destination, source)
-                return self._failed(record, "quarantine_verification_failed")
+                raise ValueError("quarantine_verification_failed")
             if os.name != "nt":
                 destination.chmod(0o600)
             self._set_state(record["quarantine_id"], "quarantined", None)
             self._findings.set_state(record["finding_id"], "resolved")
-        except (OSError, ValueError):
-            self._rollback_move(destination, source)
-            if os.name != "nt" and source.exists():
-                source.chmod(record["original_mode"])
-            return self._failed(record, "quarantine_verification_failed")
+        except (OSError, ValueError, sqlite3.Error):
+            try:
+                self._rollback_move(destination, source)
+                if os.name != "nt" and source.exists():
+                    source.chmod(record["original_mode"])
+            except OSError:
+                pass
+            self._reconcile(record, "quarantine_verification_failed")
+            return self._public(self._get(record["quarantine_id"]))
         return self._public(self._get(record["quarantine_id"]))
 
     def cancel(self, quarantine_id: object) -> dict[str, object]:
@@ -184,10 +192,16 @@ class QuarantineManager:
                 "WHERE state = ? ORDER BY rowid DESC LIMIT ?",
                 (state, limit),
             ).fetchall()
+            recovery_rows = connection.execute(
+                "SELECT quarantine_id FROM quarantine_records "
+                "WHERE state IN ('committing', 'restoring') AND error_code IS NOT NULL "
+                "ORDER BY rowid DESC LIMIT ?", (limit,)
+            ).fetchall()
         return {
             "schema_version": QUARANTINE_SCHEMA_VERSION,
             "state": state,
             "items": [self._public(self._get(str(row[0]))) for row in rows],
+            "recovery_items": [self._public(self._get(str(row[0]))) for row in recovery_rows],
         }
 
     def restore(self, quarantine_id: object) -> dict[str, object]:
@@ -205,7 +219,7 @@ class QuarantineManager:
             if _hash_regular_file(source) != record["sha256"]:
                 self._set_state(record["quarantine_id"], "quarantined", "quarantine_object_changed")
                 return self._public(self._get(record["quarantine_id"]))
-            os.replace(source, destination)
+            _move_no_replace(source, destination)
             if os.name != "nt":
                 destination.chmod(record["original_mode"])
             if _hash_regular_file(destination) != record["sha256"]:
@@ -214,12 +228,43 @@ class QuarantineManager:
                 return self._public(self._get(record["quarantine_id"]))
             self._set_state(record["quarantine_id"], "restored", None)
             self._findings.set_state(record["finding_id"], "active")
-        except OSError:
-            self._set_state(record["quarantine_id"], "quarantined", "restore_move_failed")
+        except (OSError, ValueError, sqlite3.Error) as error:
+            # A failure can happen after the move. Reconcile without overwriting
+            # either path; the object must remain visible in its actual location.
+            self._reconcile(record, "atomic_move_unsupported" if isinstance(error, OSError)
+                            and _unsupported_move(error) else "restore_move_failed")
         return self._public(self._get(record["quarantine_id"]))
 
     def close(self) -> None:
         return None
+
+    def _recover_interrupted(self) -> None:
+        with self._connection() as connection:
+            rows = connection.execute(
+                "SELECT quarantine_id FROM quarantine_records WHERE state IN ('committing', 'restoring')"
+            ).fetchall()
+        for (identifier,) in rows:
+            record = self._get(identifier)
+            self._reconcile(record, "quarantine_interrupted")
+
+    def _reconcile(self, record: dict[str, object], error: str) -> None:
+        """Record only an unambiguous location; never move a file on restart."""
+        object_path = self._object_path(str(record["object_name"]))
+        try:
+            original = self._restore_path(str(record["resource_id"]), str(record["relative_path"]))
+            object_exists = os.path.lexists(object_path)
+            original_exists = os.path.lexists(original)
+            if object_exists and _hash_regular_file(object_path) == record["sha256"]:
+                self._set_state(str(record["quarantine_id"]), "quarantined", error)
+                return
+            if original_exists and not object_exists and _hash_regular_file(original) == record["sha256"]:
+                state = "restored" if record["state"] == "restoring" else "failed"
+                self._set_state(str(record["quarantine_id"]), state, error)
+                return
+        except (OSError, ValueError):
+            pass
+        # Keep the intermediate state for manual investigation when ambiguous.
+        self._set_state(str(record["quarantine_id"]), str(record["state"]), error)
 
     def _source_path(self, resource_id: str, relative_path: str) -> Path:
         root = self._roots.get(resource_id)
@@ -335,7 +380,7 @@ class QuarantineManager:
     @staticmethod
     def _rollback_move(source: Path, destination: Path) -> None:
         if source.exists() and not os.path.lexists(destination):
-            os.replace(source, destination)
+            _move_no_replace(source, destination)
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
@@ -382,3 +427,25 @@ def _hash_regular_file(path: Path) -> str:
         while block := stream.read(64 * 1024):
             digest.update(block)
     return digest.hexdigest()
+
+
+def _move_no_replace(source: Path, destination: Path) -> None:
+    """Atomically rename without replacing a concurrent destination."""
+    if os.name == "nt":
+        os.rename(source, destination)
+        return
+    if not sys.platform.startswith("linux"):
+        raise OSError(errno.ENOTSUP, "atomic no-replace rename unavailable")
+    libc = ctypes.CDLL(None, use_errno=True)
+    renameat2 = getattr(libc, "renameat2", None)
+    if renameat2 is None:
+        raise OSError(errno.ENOTSUP, "atomic no-replace rename unavailable")
+    renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    renameat2.restype = ctypes.c_int
+    if renameat2(-100, os.fsencode(source), -100, os.fsencode(destination), 1) != 0:
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code))
+
+
+def _unsupported_move(error: OSError) -> bool:
+    return error.errno in {errno.ENOTSUP, errno.ENOSYS, errno.EINVAL}

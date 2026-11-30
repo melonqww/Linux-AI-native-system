@@ -21,7 +21,7 @@ class GnomeExtensionFilesTest(unittest.TestCase):
     def test_metadata_is_valid(self):
         metadata = json.loads((ROOT / "metadata.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["uuid"], "ai-native-linux@melonqww")
-        self.assertEqual(metadata["version"], 12)
+        self.assertEqual(metadata["version"], 15)
         self.assertIn("46", metadata["shell-version"])
 
     def test_runtime_files_exist(self):
@@ -47,7 +47,7 @@ class GnomeExtensionFilesTest(unittest.TestCase):
         self.assertIn('gnome-extensions list --enabled', script)
         self.assertIn('AI-native Linux: panel construction failed', script)
         self.assertIn("panel_files=(metadata.json extension.js runtime-client.js", script)
-        self.assertIn("panel-presenter.js stylesheet.css)", script)
+        self.assertIn("panel-presenter.js web-settings.js ocr-settings.js api-settings.js stylesheet.css)", script)
         self.assertIn('glib-compile-schemas "${TARGET_DIR}/schemas"', script)
         self.assertIn("install-user-service.sh", script)
 
@@ -345,6 +345,18 @@ class GnomeExtensionFilesTest(unittest.TestCase):
             timeout=20,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_web_settings_and_security_recovery_behaviour(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not installed")
+        for script in ("web_settings_test.cjs", "security_recovery.test.js", "ocr_settings_test.cjs", "api_settings_test.cjs"):
+            with self.subTest(script=script):
+                result = subprocess.run(
+                    [node, str(ROOT / "tests" / script)],
+                    cwd=ROOT.parents[2], capture_output=True, text=True, timeout=20,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_workspace_polling_recovers_after_connection_errors(self):
         node = shutil.which("node")

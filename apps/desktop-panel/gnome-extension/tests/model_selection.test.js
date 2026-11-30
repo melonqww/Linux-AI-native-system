@@ -116,7 +116,7 @@ test('empty list and connection failures have explicit states', async () => {
         methods._openModelSelector.call(v);
         const dialog = v._modelDialog;
         await flush();
-        assert.match(rows(dialog)[0].text, fail ? /подключение/ : /нет установленных/);
+        assert.match(rows(dialog)[0].text, fail ? /подключение/ : /Нет доступных моделей/);
         dialog.close();
     }
 });

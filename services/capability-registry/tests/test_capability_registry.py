@@ -201,6 +201,7 @@ class CapabilityRegistryTests(RegistryTestCase):
             "browser.navigation",
             "desktop.applications",
             "documents.index",
+            "documents.ocr",
             "documents.pdf",
             "documents.query",
             "files.operations",
@@ -214,13 +215,14 @@ class CapabilityRegistryTests(RegistryTestCase):
             "system.updates",
         ]
 
-        self.assertEqual(report.scanned, 14)
+        self.assertEqual(report.scanned, len(expected_module_ids))
         self.assertEqual(report.issues, ())
         self.assertEqual(
             [module.manifest.module_id for module in self.registry.list_modules()],
             expected_module_ids,
         )
         self.assertIn("documents.pdf.extract", self.registry.available_capabilities())
+        self.assertIn("documents.ocr.extract", self.registry.available_capabilities())
         self.assertIn("browser.search.plan", self.registry.available_capabilities())
         self.assertIn("storage.index.status", self.registry.available_capabilities())
         self.assertIn("system.monitor.snapshot", self.registry.available_capabilities())

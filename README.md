@@ -51,11 +51,13 @@ Read-only actions can proceed without the approval step. Changing actions requir
 | Area | Current implementation |
 |---|---|
 | Desktop experience | Native [GNOME Shell extension](apps/desktop-panel/gnome-extension/README.md) with a workspace, task progress, approvals, system health, notification preferences, and selectable accent colors. |
-| Local AI and routing | [Intent Compiler](services/intent-compiler/README.md) using local Qwen through Ollama, with operations supplied by a runtime [Capability Registry](services/capability-registry/README.md). |
+| AI and routing | [Intent Compiler](services/intent-compiler/README.md) uses the selected Ollama or OpenAI-compatible API text model, with operations supplied by the runtime [Capability Registry](services/capability-registry/README.md). |
 | Documents and files | Metadata and indexed-content search, PDF extraction, file inspection, and approved copy, move, rename, trash, and folder creation. |
 | System services | Read-only [system monitoring](modules/system-monitor/README.md), bounded update checks, and on-demand module workers. |
 | Security Center | Local file scans, findings, Ubuntu posture checks, and reversible quarantine with separate approval. See its [module overview](modules/security-center/README.md). |
 | Accountability | [Permission Gateway](services/permission-gateway/README.md), server-owned execution plans, containment checks, and a persistent [Task Ledger](services/task-ledger/README.md). |
+| OCR documents | An opt-in [local document reader](Architecture/api/document-ocr-v1.md) extracts page-aware text from PNG/JPEG and scanned/mixed PDFs, then answers questions through the selected text model. Native PDF text is preserved. |
+| Public pages | An opt-in reader in Settings fetches one explicit public HTML/plain-text page and answers questions through the selected text model with a source link. No login, forms or JavaScript execution. See the [contract](Architecture/api/web-reading-v1.md). |
 
 ## Safety boundaries
 
@@ -72,12 +74,31 @@ The latest published Foundation campaign, run on Windows with local `qwen3.5:2b`
 
 The regular repository tests run on Windows and Ubuntu 24.04 in [GitHub Actions](.github/workflows/ci.yml). The Ubuntu checks cover the core and Linux-specific integrations; the full live-model campaign above was performed on Windows. Main user scenarios have also been exercised on Ubuntu, without an equivalent exhaustive campaign there.
 
+## Current limits and remaining work
+
+- [API connections](Architecture/api/api-model-connections-v1.md) support a user-provided
+  OpenAI-compatible base URL and API key. Settings offers model search, individual
+  switches and enable/disable all; selected API models share the chat picker with Ollama.
+  Provider-specific protocols and model capabilities still vary; catalog access does
+  not prove generation access. OCR is available through the explicit document reader; raw main-chat attachments
+  remain unsupported. OCR is not general image understanding.
+- Largest-file search is implemented over the permitted catalog. Duplicate groups,
+  systemd/journal diagnostics, browser interaction and a general undo remain future work.
+- The Ubuntu gallery still needs updated application icons, the model selector and
+  a completed model task. Final validation of the current GNOME build and a release
+  tag remain separate from the published Windows Foundation result.
+
+See the [current scope and release gates](Architecture/AI-native-Linux-v0.1-концепция.md)
+and [future capabilities](Architecture/product/future-system-capabilities.md).
+The [model selection contract](Architecture/api/workspace-model-selection-v1.md)
+documents the shared local/API model picker.
+
 ## Run and explore
 
 For the standard test suite, from the repository root:
 
 ```bash
-python -m pip install pytest pypdf zstandard
+python -m pip install pytest "pypdf>=5,<7" zstandard "Pillow>=12,<14" "keyring>=25,<26"
 python -m pytest -q
 ```
 
