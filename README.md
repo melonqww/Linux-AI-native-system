@@ -95,6 +95,11 @@ documents the shared local/API model picker.
 
 ## Run and explore
 
+The panel supports Russian and English in **Settings → Interface language**.
+Translations live in `locales/*.json`; additional languages are discovered from
+their catalogs. Model instructions stay in English, ask for the user's language,
+and include the current runtime date/time and timezone.
+
 For the standard test suite, from the repository root:
 
 ```bash

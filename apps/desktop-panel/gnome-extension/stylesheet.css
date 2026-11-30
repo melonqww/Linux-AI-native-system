@@ -953,6 +953,11 @@
     color: #d2c28d;
 }
 
+.ai-settings-action:checked {
+    background-color: #555555;
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
 .ai-settings-action {
     background-color: #454545;
     border: 1px solid rgba(255, 255, 255, 0.14);

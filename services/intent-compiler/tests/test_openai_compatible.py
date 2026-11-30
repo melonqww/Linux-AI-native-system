@@ -129,6 +129,10 @@ class ApiProviderTests(unittest.TestCase):
             "Hello again",
         )
         wires = [json.loads(r.data) for r, _ in transport.requests]
+        for wire in wires:
+            self.assertIn("Current local date:", wire["messages"][0]["content"])
+            self.assertIn("Current UTC date and time:", wire["messages"][0]["content"])
+            self.assertIn("CURRENT user message", wire["messages"][0]["content"])
         self.assertEqual(wires[0]["response_format"], {"type": "json_object"})
         self.assertEqual(wires[2]["response_format"], {"type": "json_object"})
         self.assertNotIn("options", wires[0])

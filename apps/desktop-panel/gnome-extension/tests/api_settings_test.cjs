@@ -22,8 +22,8 @@ class PasswordEntry extends Actor {}
 const St = {BoxLayout: Actor, Button: Actor, Label: Actor, Entry: Actor, PasswordEntry};
 const source = fs.readFileSync('apps/desktop-panel/gnome-extension/api-settings.js', 'utf8')
     .replace("import St from 'gi://St';", '')
-    .replace('export function createApiSettings', 'function createApiSettings') + '\nthis.createApiSettings = createApiSettings;';
-const context = {St}; vm.runInNewContext(source, context);
+    .replace("import {t} from './i18n.js';", '').replace('export function createApiSettings', 'function createApiSettings') + '\nthis.createApiSettings = createApiSettings;';
+const context = {St, t: require('./load-i18n.cjs').t}; vm.runInNewContext(source, context);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 (async () => {

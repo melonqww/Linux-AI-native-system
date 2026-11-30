@@ -1,3 +1,5 @@
+import {t, availableLanguages, currentLanguage, setLanguage} from './i18n.js';
+import {loadLanguageCatalogs} from './language-catalogs.js';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -45,10 +47,10 @@ const PORTAL_OBJECT_PATH = '/org/freedesktop/portal/desktop';
 const PORTAL_FILE_CHOOSER = 'org.freedesktop.portal.FileChooser';
 const PORTAL_REQUEST = 'org.freedesktop.portal.Request';
 const SECURITY_SCAN_TITLES = Object.freeze({
-    quick: 'Быстрая проверка',
-    full: 'Полная проверка',
-    file: 'Проверка файла',
-    folder: 'Проверка папки',
+    get quick() { return t('Быстрая проверка'); },
+    get full() { return t('Полная проверка'); },
+    get file() { return t('Проверка файла'); },
+    get folder() { return t('Проверка папки'); },
 });
 const SOFTWARE_ICON_ASSETS = Object.freeze({
     steam: 'steam.png',
@@ -73,14 +75,14 @@ const SOFTWARE_ICON_ASSETS = Object.freeze({
     bitwarden: 'bitwarden.png',
 });
 const ACCENT_COLORS = Object.freeze([
-    {id: 'blue', color: '#3584e4', label: 'Синий'},
-    {id: 'purple', color: '#9141ac', label: 'Фиолетовый'},
-    {id: 'teal', color: '#2190a4', label: 'Бирюзовый'},
-    {id: 'green', color: '#3a944a', label: 'Зелёный'},
-    {id: 'yellow', color: '#c88800', label: 'Жёлтый'},
-    {id: 'orange', color: '#e66100', label: 'Оранжевый'},
-    {id: 'red', color: '#e01b24', label: 'Красный'},
-    {id: 'pink', color: '#d56199', label: 'Розовый'},
+    {id: 'blue', color: '#3584e4', get label() { return t('Синий'); }},
+    {id: 'purple', color: '#9141ac', get label() { return t('Фиолетовый'); }},
+    {id: 'teal', color: '#2190a4', get label() { return t('Бирюзовый'); }},
+    {id: 'green', color: '#3a944a', get label() { return t('Зелёный'); }},
+    {id: 'yellow', color: '#c88800', get label() { return t('Жёлтый'); }},
+    {id: 'orange', color: '#e66100', get label() { return t('Оранжевый'); }},
+    {id: 'red', color: '#e01b24', get label() { return t('Красный'); }},
+    {id: 'pink', color: '#d56199', get label() { return t('Розовый'); }},
 ]);
 const TabButton = GObject.registerClass(
 class TabButton extends St.Button {
@@ -233,26 +235,26 @@ class ChatView extends St.BoxLayout {
 
     _dependencyReason(reason) {
         const labels = {
-            archive_digest_mismatch: 'не совпала контрольная сумма архива',
-            archive_missing_executable: 'в архиве отсутствует исполняемый файл',
-            download_incomplete: 'загрузка была прервана',
-            insufficient_disk_space: 'недостаточно места на диске',
-            install_failed: 'установщик завершился с ошибкой',
-            install_interrupted: 'установка была прервана',
-            platform_unsupported: 'эта платформа не поддерживается',
-            provider_status_unavailable: 'модуль Ollama не ответил',
-            external_server_unavailable: 'системная служба Ollama не запущена',
-            provider_server_start_failed: 'не удалось запустить локальную Ollama',
-            model_catalog_unavailable: 'каталог Qwen и LLaMA не ответил',
-            model_status_missing: 'модель отсутствует в ответе каталога',
-            model_status_unavailable: 'не удалось получить состояние выбранной модели',
-            release_asset_missing: 'файл релиза не найден',
-            release_digest_missing: 'у релиза отсутствует контрольная сумма',
-            unsafe_download_redirect: 'получен небезопасный адрес загрузки',
-            user_decision_required: 'требуется решение пользователя',
+            archive_digest_mismatch: t('не совпала контрольная сумма архива'),
+            archive_missing_executable: t('в архиве отсутствует исполняемый файл'),
+            download_incomplete: t('загрузка была прервана'),
+            insufficient_disk_space: t('недостаточно места на диске'),
+            install_failed: t('установщик завершился с ошибкой'),
+            install_interrupted: t('установка была прервана'),
+            platform_unsupported: t('эта платформа не поддерживается'),
+            provider_status_unavailable: t('модуль Ollama не ответил'),
+            external_server_unavailable: t('системная служба Ollama не запущена'),
+            provider_server_start_failed: t('не удалось запустить локальную Ollama'),
+            model_catalog_unavailable: t('каталог Qwen и LLaMA не ответил'),
+            model_status_missing: t('модель отсутствует в ответе каталога'),
+            model_status_unavailable: t('не удалось получить состояние выбранной модели'),
+            release_asset_missing: t('файл релиза не найден'),
+            release_digest_missing: t('у релиза отсутствует контрольная сумма'),
+            unsafe_download_redirect: t('получен небезопасный адрес загрузки'),
+            user_decision_required: t('требуется решение пользователя'),
         };
         if (typeof reason !== 'string' || !reason)
-            return 'неизвестная ошибка';
+            return t('неизвестная ошибка');
         return labels[reason] ?? reason.split('_').join(' ');
     }
 
@@ -280,7 +282,7 @@ class ChatView extends St.BoxLayout {
             x_expand: true,
         });
         const okay = new St.Button({
-            label: 'Хорошо',
+            label: t('Хорошо'),
             style_class: 'ai-dependency-ok',
             x_expand: false,
         });
@@ -310,16 +312,16 @@ class ChatView extends St.BoxLayout {
         const isOllamaMissing = reason === 'ollama_not_installed';
         let body;
         if (isOllamaMissing) {
-            body = `Для ${displayName} нужна Ollama. Откройте каталог приложений, чтобы установить её.`;
+            body = t`Для ${displayName} нужна Ollama. Откройте каталог приложений, чтобы установить её.`;
         } else if (isDownloading) {
             const progress = Number.isInteger(model.progress_percent)
                 ? ` ${model.progress_percent}%`
                 : '';
-            body = `Загрузка модели ${displayName} выполняется в фоне.${progress}`;
+            body = t`Загрузка модели ${displayName} выполняется в фоне.${progress}`;
         } else if (state === 'error') {
-            body = `Не удалось загрузить ${displayName}: ${this._dependencyReason(reason)}. Откройте каталог для повтора.`;
+            body = t`Не удалось загрузить ${displayName}: ${this._dependencyReason(reason)}. Откройте каталог для повтора.`;
         } else {
-            body = `Модель ${displayName}${providerModel ? ` (${providerModel})` : ''} не установлена. Откройте каталог приложений для загрузки.`;
+            body = t`Модель ${displayName}${providerModel ? ` (${providerModel})` : ''} не установлена. Откройте каталог приложений для загрузки.`;
         }
         const card = new St.BoxLayout({
             vertical: true,
@@ -327,7 +329,7 @@ class ChatView extends St.BoxLayout {
             x_expand: true,
         });
         card.add_child(new St.Label({
-            text: 'Внимание',
+            text: t('Внимание'),
             style_class: 'ai-dependency-title',
             x_expand: true,
         }));
@@ -345,17 +347,17 @@ class ChatView extends St.BoxLayout {
             x_expand: true,
         });
         const hide = new St.Button({
-            label: 'Скрыть',
+            label: t('Скрыть'),
             style_class: 'ai-dependency-hide',
         });
         const neverShow = new St.Button({
-            label: 'Не показывать',
+            label: t('Не показывать'),
             style_class: 'ai-dependency-check',
             can_focus: true,
             toggle_mode: true,
         });
         const install = new St.Button({
-            label: 'Открыть каталог приложений',
+            label: t('Открыть каталог приложений'),
             style_class: 'ai-dependency-install',
         });
         const setBusy = busy => {
@@ -374,8 +376,8 @@ class ChatView extends St.BoxLayout {
             } catch (error) {
                 this._showDependencyError(
                     card,
-                    'Ошибка загрузки модели',
-                    `Не удалось сохранить решение для ${displayName}.\nПричина: ${this._friendlyError(error)}.`,
+                    t('Ошибка загрузки модели'),
+                    t`Не удалось сохранить решение для ${displayName}.\nПричина: ${this._friendlyError(error)}.`,
                 );
             }
         };
@@ -401,8 +403,8 @@ class ChatView extends St.BoxLayout {
         const isInstalling = ['starting', 'downloading', 'installing'].includes(state);
         if (state === 'unsupported') {
             return this._errorNotice(
-                'Ошибка установки Ollama',
-                `Не удалось подготовить Ollama.\nПричина: ${this._dependencyReason(reason)}.`,
+                t('Ошибка установки Ollama'),
+                t`Не удалось подготовить Ollama.\nПричина: ${this._dependencyReason(reason)}.`,
             );
         }
         let body;
@@ -410,11 +412,11 @@ class ChatView extends St.BoxLayout {
             const progress = Number.isInteger(status.progress_percent)
                 ? ` ${status.progress_percent}%`
                 : '';
-            body = `Установка Ollama выполняется в фоне.${progress}`;
+            body = t`Установка Ollama выполняется в фоне.${progress}`;
         } else if (state === 'error') {
-            body = `Не удалось подготовить Ollama: ${this._dependencyReason(reason)}. Откройте каталог для повтора.`;
+            body = t`Не удалось подготовить Ollama: ${this._dependencyReason(reason)}. Откройте каталог для повтора.`;
         } else {
-            body = 'Ollama не установлена. Откройте каталог приложений, чтобы начать установку.';
+            body = t('Ollama не установлена. Откройте каталог приложений, чтобы начать установку.');
         }
         const card = new St.BoxLayout({
             vertical: true,
@@ -422,7 +424,7 @@ class ChatView extends St.BoxLayout {
             x_expand: true,
         });
         card.add_child(new St.Label({
-            text: 'Внимание',
+            text: t('Внимание'),
             style_class: 'ai-dependency-title',
             x_expand: true,
         }));
@@ -438,15 +440,15 @@ class ChatView extends St.BoxLayout {
             style_class: 'ai-dependency-actions',
             x_expand: true,
         });
-        const hide = new St.Button({label: 'Скрыть', style_class: 'ai-dependency-hide'});
+        const hide = new St.Button({label: t('Скрыть'), style_class: 'ai-dependency-hide'});
         const neverShow = new St.Button({
-            label: 'Не показывать',
+            label: t('Не показывать'),
             style_class: 'ai-dependency-check',
             can_focus: true,
             toggle_mode: true,
         });
         const install = new St.Button({
-            label: isInstalling ? 'Показать установку' : 'Открыть каталог приложений',
+            label: isInstalling ? t('Показать установку') : t('Открыть каталог приложений'),
             style_class: 'ai-dependency-install',
         });
         const setBusy = busy => {
@@ -463,8 +465,8 @@ class ChatView extends St.BoxLayout {
             } catch (error) {
                 this._showDependencyError(
                     card,
-                    'Ошибка установки Ollama',
-                    `Не удалось сохранить решение для Ollama.\nПричина: ${this._friendlyError(error)}.`,
+                    t('Ошибка установки Ollama'),
+                    t`Не удалось сохранить решение для Ollama.\nПричина: ${this._friendlyError(error)}.`,
                 );
             }
         };
@@ -590,8 +592,8 @@ class ChatView extends St.BoxLayout {
                 logError(error, 'AI-native Linux: inference notice rendering failed');
                 this._dependencyNotices.destroy_all_children();
                 this._dependencyNotices.add_child(this._errorNotice(
-                    'Ошибка интерфейса локального ИИ',
-                    'Backend ответил правильно, но панель не смогла показать окно Ollama и моделей.',
+                    t('Ошибка интерфейса локального ИИ'),
+                    t('Backend ответил правильно, но панель не смогла показать окно Ollama и моделей.'),
                 ));
                 this._dependencyNotices.show();
                 this._inferencePollDelayMs = 15_000;
@@ -605,8 +607,8 @@ class ChatView extends St.BoxLayout {
     _showInferenceTransportError(error) {
         this._dependencyNotices.destroy_all_children();
         this._dependencyNotices.add_child(this._errorNotice(
-            'Ошибка проверки локального ИИ',
-            `Не удалось получить состояние Ollama, Qwen и LLaMA.\nПричина: ${this._friendlyError(error)}.`,
+            t('Ошибка проверки локального ИИ'),
+            t`Не удалось получить состояние Ollama, Qwen и LLaMA.\nПричина: ${this._friendlyError(error)}.`,
         ));
         this._dependencyNotices.show();
         this._inferencePollDelayMs = 5_000;
@@ -644,7 +646,7 @@ class ChatView extends St.BoxLayout {
                 model_id: 'workspace.qwen',
                 provider: 'ollama',
                 provider_model: 'qwen3.5:2b',
-                display_name: 'Базовая модель',
+                display_name: t('Базовая модель'),
                 required: true,
                 prompt_required: true,
                 state: 'consent_required',
@@ -716,7 +718,7 @@ class ChatView extends St.BoxLayout {
         });
         const entry = new St.Entry({
             style_class: 'ai-entry',
-            hint_text: 'Сообщение для вашего ИИ',
+            hint_text: t('Сообщение для вашего ИИ'),
             can_focus: true,
             reactive: true,
             x_expand: true,
@@ -790,7 +792,7 @@ class ChatView extends St.BoxLayout {
         const modelButton = new St.Button({
             style_class: 'ai-model',
             can_focus: true,
-            accessible_name: 'Выбрать модель',
+            accessible_name: t('Выбрать модель'),
         });
         this._modelButton = modelButton;
         modelButton.connect('clicked', () => this._openModelSelector());
@@ -800,7 +802,7 @@ class ChatView extends St.BoxLayout {
             x_expand: true,
         });
         const modelLabel = new St.Label({
-            text: 'Модель…',
+            text: t('Модель…'),
             style_class: 'ai-model-label',
             x_expand: true,
             x_align: Clutter.ActorAlign.END,
@@ -844,8 +846,8 @@ class ChatView extends St.BoxLayout {
             if (this._modelDialog === dialog)
                 this._modelDialog = null;
         });
-        dialog.contentLayout.add_child(new St.Label({text: 'Модель для рабочей области', style_class: 'ai-model-dialog-title'}));
-        const description = new St.Label({text: 'Локальные модели Ollama и включённые API-модели. Выбор сохраняется для следующих задач.', style_class: 'ai-model-dialog-description'});
+        dialog.contentLayout.add_child(new St.Label({text: t('Модель для рабочей области'), style_class: 'ai-model-dialog-title'}));
+        const description = new St.Label({text: t('Локальные модели Ollama и включённые API-модели. Выбор сохраняется для следующих задач.'), style_class: 'ai-model-dialog-description'});
         description.clutter_text.line_wrap = true;
         dialog.contentLayout.add_child(description);
         const scroll = new St.ScrollView({style_class: 'ai-model-dialog-scroll', x_expand: true});
@@ -854,8 +856,8 @@ class ChatView extends St.BoxLayout {
         scroll.set_child(list);
         dialog.contentLayout.add_child(scroll);
         dialog.setButtons([
-            {label: 'Обновить', action: () => load()},
-            {label: 'Закрыть', action: () => dialog.close(), key: Clutter.KEY_Escape},
+            {label: t('Обновить'), action: () => load()},
+            {label: t('Закрыть'), action: () => dialog.close(), key: Clutter.KEY_Escape},
         ]);
         if (!dialog.open()) {
             this._modelDialog = null;
@@ -883,14 +885,14 @@ class ChatView extends St.BoxLayout {
             if (!alive())
                 return;
             const text = error?.code === 'workspace_model_busy'
-                ? 'Дождитесь завершения текущей задачи или ответьте на запрос подтверждения.'
+                ? t('Дождитесь завершения текущей задачи или ответьте на запрос подтверждения.')
                 : error?.code === 'api_key_required'
-                    ? 'Ключ API недоступен. Введите его заново в настройках моделей.'
+                    ? t('Ключ API недоступен. Введите его заново в настройках моделей.')
                 : error?.code === 'model_not_available'
-                    ? 'Эта модель больше недоступна для диалога. Обновите список.'
-                    : 'Не удалось получить или выбрать модель. Проверьте подключение и настройки моделей.';
+                    ? t('Эта модель больше недоступна для диалога. Обновите список.')
+                    : t('Не удалось получить или выбрать модель. Проверьте подключение и настройки моделей.');
             message(text);
-            const retry = new St.Button({label: 'Обновить список', style_class: 'ai-model-dialog-retry', can_focus: true});
+            const retry = new St.Button({label: t('Обновить список'), style_class: 'ai-model-dialog-retry', can_focus: true});
             retry.connect('clicked', () => load());
             list.add_child(retry);
         };
@@ -900,7 +902,7 @@ class ChatView extends St.BoxLayout {
             stopRefresh();
             this._modelSelectionInFlight = true;
             this._setBusy(null, this._busy);
-            message('Применяю выбранную модель…');
+            message(t('Применяю выбранную модель…'));
             let refreshAfterSelection = false;
             try {
                 const result = typeof this._runtime.selectWorkspaceModel === 'function'
@@ -931,7 +933,7 @@ class ChatView extends St.BoxLayout {
             loading = true;
             stopRefresh();
             if (showLoading)
-                message('Получаю список моделей…');
+                message(t('Получаю список моделей…'));
             try {
                 const catalog = typeof this._runtime.workspaceModels === 'function'
                     ? await this._runtime.workspaceModels(offset)
@@ -942,13 +944,13 @@ class ChatView extends St.BoxLayout {
                 const models = Array.isArray(catalog.models) ? catalog.models : [];
                 const errors = Array.isArray(catalog.errors) ? catalog.errors : [];
                 message(catalog.busy
-                    ? 'Выбор станет доступен после завершения текущей задачи.'
-                    : models.length ? 'Выберите модель для следующих запросов.'
-                        : errors.length ? 'Не удалось проверить установленные модели. Обновите список.'
-                            : 'Нет доступных моделей. Установите модель Ollama или включите API-модели в настройках.');
+                    ? t('Выбор станет доступен после завершения текущей задачи.')
+                    : models.length ? t('Выберите модель для следующих запросов.')
+                        : errors.length ? t('Не удалось проверить установленные модели. Обновите список.')
+                            : t('Нет доступных моделей. Установите модель Ollama или включите API-модели в настройках.'));
                 if (errors.length && models.length) {
                     const warning = new St.Label({
-                        text: `Не удалось проверить моделей: ${errors.length}. Остальные доступны.`,
+                        text: t`Не удалось проверить моделей: ${errors.length}. Остальные доступны.`,
                         style_class: 'ai-model-dialog-description',
                     });
                     warning.clutter_text.line_wrap = true;
@@ -964,7 +966,7 @@ class ChatView extends St.BoxLayout {
                     const label = new St.Label({text: model.display_name, style_class: 'ai-model-dialog-name'});
                     label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
                     info.add_child(label);
-                    info.add_child(new St.Label({text: `${selected ? 'Текущая модель · ' : ''}${model.provider === 'api' ? 'API' : `Ollama · ${formatBytes(model.size_bytes)}`}`, style_class: 'ai-model-dialog-meta'}));
+                    info.add_child(new St.Label({text: `${selected ? t('Текущая модель · ') : ''}${model.provider === 'api' ? 'API' : `Ollama · ${formatBytes(model.size_bytes)}`}`, style_class: 'ai-model-dialog-meta'}));
                     content.add_child(info);
                     content.add_child(new St.Icon({icon_name: selected ? 'object-select-symbolic' : 'go-next-symbolic', style_class: 'ai-model-dialog-check'}));
                     row.set_child(content);
@@ -972,12 +974,12 @@ class ChatView extends St.BoxLayout {
                     list.add_child(row);
                 }
                 if (offset > 0) {
-                    const previous = new St.Button({label: '‹ Предыдущие модели', style_class: 'ai-model-dialog-retry', can_focus: true});
+                    const previous = new St.Button({label: t('‹ Предыдущие модели'), style_class: 'ai-model-dialog-retry', can_focus: true});
                     previous.connect('clicked', () => load(true, Math.max(0, offset - 30)));
                     list.add_child(previous);
                 }
                 if (catalog.next_offset !== null && catalog.next_offset !== undefined) {
-                    const next = new St.Button({label: 'Следующие модели ›', style_class: 'ai-model-dialog-retry', can_focus: true});
+                    const next = new St.Button({label: t('Следующие модели ›'), style_class: 'ai-model-dialog-retry', can_focus: true});
                     next.connect('clicked', () => load(true, catalog.next_offset));
                     list.add_child(next);
                 }
@@ -1106,7 +1108,7 @@ class ChatView extends St.BoxLayout {
                 if (this._isBaseModelNotice(message)) {
                     this._revealBaseModelPrompt();
                     this._messages.add_child(this._workspaceModelNotice(
-                        'Для работы нужна базовая модель. Управление загрузкой находится в настройках.',
+                        t('Для работы нужна базовая модель. Управление загрузкой находится в настройках.'),
                     ));
                 } else {
                     this._messages.add_child(this._assistant(
@@ -1153,7 +1155,7 @@ class ChatView extends St.BoxLayout {
         card.add_child(this._assistant(text));
         if (completed && this._onTaskLedger) {
             const button = new St.Button({
-                label: 'Открыть Task Ledger',
+                label: t('Открыть Task Ledger'),
                 style_class: 'ai-task-ledger-button',
                 x_align: Clutter.ActorAlign.START,
             });
@@ -1177,8 +1179,8 @@ class ChatView extends St.BoxLayout {
 
     _workspaceApprovalCard(approvalRequestId) {
         const card = new St.BoxLayout({style_class: 'ai-plan-actions'});
-        const confirm = new St.Button({label: 'Подтвердить', style_class: 'ai-plan-action'});
-        const cancel = new St.Button({label: 'Отменить', style_class: 'ai-plan-action ai-plan-cancel'});
+        const confirm = new St.Button({label: t('Подтвердить'), style_class: 'ai-plan-action'});
+        const cancel = new St.Button({label: t('Отменить'), style_class: 'ai-plan-action ai-plan-cancel'});
         const respond = async confirmed => {
             confirm.reactive = false;
             cancel.reactive = false;
@@ -1216,13 +1218,13 @@ class ChatView extends St.BoxLayout {
 
     _stageLabel(stage) {
         return {
-            received: 'Запрос получен',
-            understanding: 'Понимаю запрос…',
-            planning: 'Создаю план…',
-            executing: 'Выполняю задачу…',
-            awaiting_approval: 'Ожидаю подтверждение…',
-            summarizing: 'Формирую итог…',
-        }[stage] ?? 'Обрабатываю запрос…';
+            received: t('Запрос получен'),
+            understanding: t('Понимаю запрос…'),
+            planning: t('Создаю план…'),
+            executing: t('Выполняю задачу…'),
+            awaiting_approval: t('Ожидаю подтверждение…'),
+            summarizing: t('Формирую итог…'),
+        }[stage] ?? t('Обрабатываю запрос…');
     }
 
     _append(actor) {
@@ -1325,7 +1327,7 @@ class ChatView extends St.BoxLayout {
         card.add_child(label);
         if (this._onOpenSettings) {
             const open = new St.Button({
-                label: 'Открыть каталог приложений',
+                label: t('Открыть каталог приложений'),
                 style_class: 'ai-workspace-model-note-action',
                 x_align: Clutter.ActorAlign.START,
             });
@@ -1348,7 +1350,7 @@ class ChatView extends St.BoxLayout {
             x_expand: true,
         });
         card.add_child(new St.Label({
-            text: 'Ошибка',
+            text: t('Ошибка'),
             style_class: 'ai-workspace-error-title',
         }));
         const body = new St.Label({
@@ -1360,7 +1362,7 @@ class ChatView extends St.BoxLayout {
         body.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
         card.add_child(body);
         const ok = new St.Button({
-            label: 'Хорошо',
+            label: t('Хорошо'),
             style_class: 'ai-workspace-error-action',
             x_align: Clutter.ActorAlign.START,
         });
@@ -1477,7 +1479,7 @@ class SettingsView extends St.Widget {
             onBack: () => this._buildSettings(),
             accentColor: ACCENT_COLORS.find(option => option.id === this._settings.get_string('accent-color'))?.color ?? null,
             chooseFile: async () => {
-                const uri = await chooseLocalSecurityTarget(false, 'Выберите изображение или PDF');
+                const uri = await chooseLocalSecurityTarget(false, t('Выберите изображение или PDF'));
                 if (!uri) return null;
                 homeRelativePathFromUri(uri);
                 return Gio.File.new_for_uri(uri).get_path();
@@ -1502,59 +1504,79 @@ class SettingsView extends St.Widget {
         this._lastSettingsScrollValue = Number(this._scroll.get_vadjustment().value ?? 0);
         header.add_child(softwareShortcut);
         header.add_child(this._sectionHeading(
-            'Настройки',
-            'Приложения и поведение панели.',
+            t('Настройки'),
+            t('Приложения и поведение панели.'),
             'AI-NATIVE LINUX',
         ));
         this._content.add_child(header);
 
-        const software = this._card('Приложения');
+        const language = this._card(t('Язык интерфейса'));
+        const languageDetail = new St.Label({
+            text: t('Выбор сохраняется. Тексты документов и ответы модели не переводятся.'),
+            style_class: 'ai-settings-row-detail', x_expand: true,
+        });
+        languageDetail.clutter_text.line_wrap = true;
+        language.add_child(languageDetail);
+        for (const option of availableLanguages()) {
+            const selected = option.code === currentLanguage();
+            const button = new St.Button({
+                label: `${selected ? '✓ ' : ''}${option.name}`,
+                style_class: 'ai-settings-action', can_focus: true,
+                accessible_name: option.name,
+            });
+            if (selected) button.add_style_pseudo_class('checked');
+            button.connect('clicked', () => this._settings.set_string('interface-language', option.code));
+            language.add_child(button);
+        }
+        this._content.add_child(language);
+
+        const software = this._card(t('Приложения'));
         software.add_child(this._navigationRow(
-            'Каталог приложений',
-            'Установка, удаление и управление загрузками',
-            'Открыть ›',
+            t('Каталог приложений'),
+            t('Установка, удаление и управление загрузками'),
+            t('Открыть ›'),
             () => this._openSoftware('catalog'),
         ));
         this._content.add_child(software);
 
-        const models = this._card('Модели');
+        const models = this._card(t('Модели'));
         models.add_child(this._navigationRow(
-            'Локальные и API-модели',
-            'Подключение сервиса, ключ и доступные модели',
-            'Открыть ›',
+            t('Локальные и API-модели'),
+            t('Подключение сервиса, ключ и доступные модели'),
+            t('Открыть ›'),
             () => this._openApiModels(),
         ));
         this._content.add_child(models);
 
-        const documents = this._card('Документы');
+        const documents = this._card(t('Документы'));
         documents.add_child(this._navigationRow(
-            'Распознавание текста',
-            'Изображения, сканированные PDF и вопросы по документу',
-            'Открыть ›',
+            t('Распознавание текста'),
+            t('Изображения, сканированные PDF и вопросы по документу'),
+            t('Открыть ›'),
             () => this._openOcrReader(),
         ));
         this._content.add_child(documents);
 
-        const web = this._card('Сайты');
+        const web = this._card(t('Сайты'));
         web.add_child(this._navigationRow(
-            'Чтение публичных страниц',
-            'Текст страницы, источник и вопросы модели',
-            'Открыть ›',
+            t('Чтение публичных страниц'),
+            t('Текст страницы, источник и вопросы модели'),
+            t('Открыть ›'),
             () => this._openWebReader(),
         ));
         this._content.add_child(web);
 
-        const notifications = this._card('Уведомления');
+        const notifications = this._card(t('Уведомления'));
         notifications.add_child(this._switchRow(
-            'Показывать уведомления',
-            'События проверок, карантина и системных действий',
+            t('Показывать уведомления'),
+            t('События проверок, карантина и системных действий'),
             'notifications-enabled',
         ));
         this._content.add_child(notifications);
 
-        const accent = this._card('Акцентный цвет');
+        const accent = this._card(t('Акцентный цвет'));
         const accentDescription = new St.Label({
-            text: 'Цвет активных элементов панели',
+            text: t('Цвет активных элементов панели'),
             style_class: 'ai-settings-row-detail',
             x_expand: true,
         });
@@ -1578,7 +1600,7 @@ class SettingsView extends St.Widget {
             accent.add_child(colorRow);
         }
         const defaultColor = new St.Button({
-            label: 'По умолчанию',
+            label: t('По умолчанию'),
             style_class: 'ai-accent-default',
             can_focus: true,
             x_align: Clutter.ActorAlign.START,
@@ -1629,13 +1651,13 @@ class SettingsView extends St.Widget {
         });
         back.connect('clicked', () => this._buildSettings());
         toolbar.add_child(back);
-        toolbar.add_child(this._sectionHeading('Приложения', '', 'SOFTWARE.MANAGER'));
+        toolbar.add_child(this._sectionHeading(t('Приложения'), '', 'SOFTWARE.MANAGER'));
         this._content.add_child(toolbar);
 
         const sections = new St.BoxLayout({style_class: 'ai-software-sections', x_expand: true});
         for (const [section, label] of [
-            ['catalog', 'Каталог'],
-            ['library', 'Библиотека'],
+            ['catalog', t('Каталог')],
+            ['library', t('Библиотека')],
         ]) {
             const active = section === initialSection ||
                 (section === 'library' && initialSection === 'backups');
@@ -1656,7 +1678,7 @@ class SettingsView extends St.Widget {
             x_expand: true,
         });
         body.add_child(new St.Label({
-            text: 'Подключение к модулю приложений…',
+            text: t('Подключение к модулю приложений…'),
             style_class: 'ai-software-empty',
         }));
         this._content.add_child(body);
@@ -1763,8 +1785,8 @@ class SettingsView extends St.Widget {
                 this._renderModelSetupCard(this._modelSetupContainer, this._modelSetupStatus);
             }
             const message = error instanceof RuntimeRequestError
-                ? 'Модуль приложений сейчас недоступен. Остальная панель продолжает работать.'
-                : 'Не удалось прочитать каталог приложений.';
+                ? t('Модуль приложений сейчас недоступен. Остальная панель продолжает работать.')
+                : t('Не удалось прочитать каталог приложений.');
             body.add_child(new St.Label({text: message, style_class: 'ai-software-empty'}));
         }
     }
@@ -1786,7 +1808,7 @@ class SettingsView extends St.Widget {
                 !['reinstalling', 'restoring', 'restored'].includes(backup.state));
             if (visibleBackups.length === 0) {
                 body.add_child(new St.Label({
-                    text: 'Сохранённых бэкапов пока нет.',
+                    text: t('Сохранённых бэкапов пока нет.'),
                     style_class: 'ai-software-empty',
                 }));
                 return;
@@ -1812,8 +1834,8 @@ class SettingsView extends St.Widget {
         if (applications.length === 0) {
             const empty = new St.Button({
                 label: section === 'library'
-                    ? 'В библиотеке пока пусто. Загляните в каталог — там есть что вам нужно.'
-                    : 'Каталог пока недоступен.',
+                    ? t('В библиотеке пока пусто. Загляните в каталог — там есть что вам нужно.')
+                    : t('Каталог пока недоступен.'),
                 style_class: 'ai-software-empty-action',
             });
             if (section === 'library')
@@ -1841,7 +1863,7 @@ class SettingsView extends St.Widget {
             x_expand: true,
         });
         card.add_child(new St.Label({
-            text: 'Локальный ИИ',
+            text: t('Локальный ИИ'),
             style_class: 'ai-software-app-name',
         }));
 
@@ -1849,11 +1871,11 @@ class SettingsView extends St.Widget {
         const qwen = Array.isArray(status?.models)
             ? status.models.find(model => model?.model_id === 'workspace.qwen')
             : null;
-        let detail = 'Проверяем Ollama и модель Qwen…';
+        let detail = t('Проверяем Ollama и модель Qwen…');
         let action = null;
         if (!status || !provider) {
-            detail = 'Не удалось получить состояние локального ИИ. Повторите проверку.';
-            action = {label: 'Повторить проверку', kind: 'refresh'};
+            detail = t('Не удалось получить состояние локального ИИ. Повторите проверку.');
+            action = {label: t('Повторить проверку'), kind: 'refresh'};
         } else if (provider.state !== 'ready') {
             const providerBusy = ['checking', 'starting', 'downloading', 'installing']
                 .includes(provider.state);
@@ -1861,34 +1883,34 @@ class SettingsView extends St.Widget {
                 const progress = Number.isInteger(provider.progress_percent)
                     ? ` · ${provider.progress_percent}%`
                     : '';
-                detail = `Устанавливаем Ollama${progress}…`;
+                detail = t`Устанавливаем Ollama${progress}…`;
             } else if (provider.installed === true) {
-                detail = 'Ollama найдена, но её локальная служба пока не отвечает.';
-                action = {label: 'Проверить снова', kind: 'refresh'};
+                detail = t('Ollama найдена, но её локальная служба пока не отвечает.');
+                action = {label: t('Проверить снова'), kind: 'refresh'};
             } else if (provider.state === 'unsupported') {
-                detail = 'Установка Ollama не поддерживается на этой системе.';
+                detail = t('Установка Ollama не поддерживается на этой системе.');
             } else {
                 detail = provider.state === 'error'
-                    ? 'Не удалось установить Ollama. Можно повторить попытку.'
-                    : 'Для чата сначала установите Ollama.';
-                action = {label: 'Установить Ollama', kind: 'provider'};
+                    ? t('Не удалось установить Ollama. Можно повторить попытку.')
+                    : t('Для чата сначала установите Ollama.');
+                action = {label: t('Установить Ollama'), kind: 'provider'};
             }
         } else if (!qwen) {
-            detail = 'Ollama готова, но состояние Qwen получить не удалось.';
-            action = {label: 'Повторить проверку', kind: 'refresh'};
+            detail = t('Ollama готова, но состояние Qwen получить не удалось.');
+            action = {label: t('Повторить проверку'), kind: 'refresh'};
         } else if (qwen.effective_state === 'ready' || qwen.state === 'ready' ||
             qwen.installed === true) {
-            detail = 'Ollama и Qwen 3.5 2B готовы к работе в чате.';
+            detail = t('Ollama и Qwen 3.5 2B готовы к работе в чате.');
         } else if (['starting', 'downloading'].includes(qwen.effective_state ?? qwen.state)) {
             const progress = Number.isInteger(qwen.progress_percent)
                 ? ` · ${qwen.progress_percent}%`
                 : '';
-            detail = `Загружаем Qwen 3.5 2B${progress}…`;
+            detail = t`Загружаем Qwen 3.5 2B${progress}…`;
         } else {
             detail = qwen.state === 'error'
-                ? 'Не удалось загрузить Qwen. Можно повторить попытку.'
-                : 'Ollama готова. Теперь установите базовую модель Qwen 3.5 2B.';
-            action = {label: 'Установить Qwen 3.5 2B', kind: 'model'};
+                ? t('Не удалось загрузить Qwen. Можно повторить попытку.')
+                : t('Ollama готова. Теперь установите базовую модель Qwen 3.5 2B.');
+            action = {label: t('Установить Qwen 3.5 2B'), kind: 'model'};
         }
 
         const description = new St.Label({
@@ -1903,7 +1925,7 @@ class SettingsView extends St.Widget {
         if (action) {
             const button = new St.Button({
                 label: this._modelSetupActionInFlight
-                    ? 'Запускаем…'
+                    ? t('Запускаем…')
                     : action.label,
                 style_class: 'ai-software-install',
                 x_align: Clutter.ActorAlign.START,
@@ -1922,7 +1944,7 @@ class SettingsView extends St.Widget {
         this._modelSetupActionInFlight = true;
         this._modelSetupActionError = null;
         button.reactive = false;
-        button.label = 'Запускаем…';
+        button.label = t('Запускаем…');
         try {
             if (kind === 'provider') {
                 const provider = await this._runtime.respondToOllamaProvider('install');
@@ -1942,8 +1964,8 @@ class SettingsView extends St.Widget {
             }
         } catch (_error) {
             this._modelSetupActionError = kind === 'provider'
-                ? 'Не удалось запустить установку Ollama. Проверьте соединение и повторите.'
-                : 'Не удалось запустить загрузку Qwen. Проверьте соединение и повторите.';
+                ? t('Не удалось запустить установку Ollama. Проверьте соединение и повторите.')
+                : t('Не удалось запустить загрузку Qwen. Проверьте соединение и повторите.');
         } finally {
             this._modelSetupActionInFlight = false;
             if (generation === this._softwareGeneration) {
@@ -1967,20 +1989,20 @@ class SettingsView extends St.Widget {
         const nameLine = new St.BoxLayout({style_class: 'ai-software-app-name-line'});
         nameLine.add_child(new St.Label({text: application.display_name, style_class: 'ai-software-app-name'}));
         const link = new St.Button({
-            label: 'Официальный сайт ↗',
+            label: t('Официальный сайт ↗'),
             style_class: 'ai-software-link',
         });
         link.connect('clicked', () => {
             try {
                 Gio.AppInfo.launch_default_for_uri(application.store_url, null);
             } catch (error) {
-                logError(error, 'AI-native Linux: не удалось открыть официальный сайт');
+                logError(error, t('AI-native Linux: не удалось открыть официальный сайт'));
             }
         });
         nameLine.add_child(link);
         info.add_child(nameLine);
         const description = new St.Label({
-            text: application.description,
+            text: t(application.description),
             style_class: 'ai-software-app-description',
             x_expand: true,
         });
@@ -2009,7 +2031,7 @@ class SettingsView extends St.Widget {
         };
         if (!task || ['failed', 'canceled'].includes(task.state) ||
             (task.action === 'remove' && task.state === 'completed')) {
-            add('Установить', () => this._prepareInstall(application));
+            add(t('Установить'), () => this._prepareInstall(application));
             return actions;
         }
         const completedInstall = task.action === 'install' && task.state === 'completed';
@@ -2026,22 +2048,22 @@ class SettingsView extends St.Widget {
             actions.add_child(stateLabel);
         }
         if (task.requires_confirmation) {
-            add('Подтвердить', () => this._resumeSoftwareConfirmation(application, task));
-            add('Отменить', () => this._controlSoftware(task, 'cancel', section), 'secondary');
+            add(t('Подтвердить'), () => this._resumeSoftwareConfirmation(application, task));
+            add(t('Отменить'), () => this._controlSoftware(task, 'cancel', section), 'secondary');
             return actions;
         }
         if (restoringFromBackup)
             return actions;
         if (completedInstall) {
             if (section === 'catalog') {
-                add('Удалить', () => this._prepareRemove(application), 'danger');
+                add(t('Удалить'), () => this._prepareRemove(application), 'danger');
                 return actions;
             }
             const runtime = this._softwareRuntime(application);
             this._ensureSoftwareFavorite(application, task, runtime.app);
             const runtimeLabel = new St.Label({
-                text: task.install_source === 'backup' && runtime.label === 'Установлено'
-                    ? 'Установлено из бэкапа'
+                text: task.install_source === 'backup' && runtime.label === t('Установлено')
+                    ? t('Установлено из бэкапа')
                     : runtime.label,
                 style_class: 'ai-software-runtime-state',
                 x_expand: true,
@@ -2049,21 +2071,21 @@ class SettingsView extends St.Widget {
             runtimeLabel.clutter_text.line_wrap = true;
             actions.insert_child_at_index(runtimeLabel, 0);
             if (runtime.canClose)
-                add('Закрыть', () => this._closeSoftwareApplication(application, section));
+                add(t('Закрыть'), () => this._closeSoftwareApplication(application, section));
             else
-                add(runtime.failed ? 'Повторить' : 'Запустить',
+                add(runtime.failed ? t('Повторить') : t('Запустить'),
                     () => this._launchSoftwareApplication(application, section));
             if (runtime.app && !this._isSoftwareFavorite(runtime.app.get_id()))
-                add('Закрепить', () => this._pinSoftwareApplication(runtime.app, section), 'secondary');
-            add('Удалить', () => this._prepareRemove(application), 'danger');
+                add(t('Закрепить'), () => this._pinSoftwareApplication(runtime.app, section), 'secondary');
+            add(t('Удалить'), () => this._prepareRemove(application), 'danger');
             return actions;
         }
         if (task.can_pause)
-            add('Пауза', () => this._controlSoftware(task, 'pause', section));
+            add(t('Пауза'), () => this._controlSoftware(task, 'pause', section));
         if (task.can_resume)
-            add('Продолжить', () => this._controlSoftware(task, 'resume', section));
+            add(t('Продолжить'), () => this._controlSoftware(task, 'resume', section));
         if (task.can_cancel)
-            add('Отменить', () => this._controlSoftware(task, 'cancel', section), 'secondary');
+            add(t('Отменить'), () => this._controlSoftware(task, 'cancel', section), 'secondary');
         return actions;
     }
 
@@ -2094,14 +2116,14 @@ class SettingsView extends St.Widget {
                 SOFTWARE_LAUNCH_TIMEOUT_SECONDS * 1_000_000;
         const failed = requestedAt !== undefined && !pending && state !== Shell.AppState.RUNNING;
         if (!app)
-            return {app: null, label: 'Ярлык приложения не найден', canClose: false, failed: false};
+            return {app: null, label: t('Ярлык приложения не найден'), canClose: false, failed: false};
         if (state === Shell.AppState.RUNNING)
-            return {app, label: 'Запущено', canClose: true, failed: false};
+            return {app, label: t('Запущено'), canClose: true, failed: false};
         if (state === Shell.AppState.STARTING || pending)
-            return {app, label: 'Запускается', canClose: false, failed: false};
+            return {app, label: t('Запускается'), canClose: false, failed: false};
         return {
             app,
-            label: failed ? 'Не удалось запустить' : 'Установлено',
+            label: failed ? t('Не удалось запустить') : t('Установлено'),
             canClose: false,
             failed,
         };
@@ -2118,7 +2140,7 @@ class SettingsView extends St.Widget {
     _launchSoftwareApplication(application, section) {
         const app = this._softwareShellApp(application);
         if (!app) {
-            this._showSoftwareError('GNOME не нашёл ярлык установленного приложения.');
+            this._showSoftwareError(t('GNOME не нашёл ярлык установленного приложения.'));
             return;
         }
         try {
@@ -2131,7 +2153,7 @@ class SettingsView extends St.Widget {
                 GLib.get_monotonic_time() -
                     (SOFTWARE_LAUNCH_TIMEOUT_SECONDS + 1) * 1_000_000,
             );
-            logError(error, 'AI-native Linux: запуск приложения завершился ошибкой');
+            logError(error, t('AI-native Linux: запуск приложения завершился ошибкой'));
             this._openSoftware(section);
         }
     }
@@ -2143,7 +2165,7 @@ class SettingsView extends St.Widget {
         try {
             app.request_quit();
         } catch (error) {
-            logError(error, 'AI-native Linux: не удалось закрыть приложение');
+            logError(error, t('AI-native Linux: не удалось закрыть приложение'));
         }
         this._softwareLaunchRequests.delete(application.application_id);
         this._openSoftware(section);
@@ -2157,7 +2179,7 @@ class SettingsView extends St.Widget {
         try {
             AppFavorites.getAppFavorites().addFavorite(app.get_id());
         } catch (error) {
-            logError(error, 'AI-native Linux: не удалось закрепить приложение');
+            logError(error, t('AI-native Linux: не удалось закрепить приложение'));
         }
         this._openSoftware(section);
     }
@@ -2170,7 +2192,7 @@ class SettingsView extends St.Widget {
             try {
                 AppFavorites.getAppFavorites().addFavorite(app.get_id());
             } catch (error) {
-                logError(error, `AI-native Linux: не удалось закрепить ${application.application_id}`);
+                logError(error, t`AI-native Linux: не удалось закрепить ${application.application_id}`);
             }
         }
     }
@@ -2179,36 +2201,36 @@ class SettingsView extends St.Widget {
         const parts = [this._softwareTaskLabel(task, section)];
         const transferring = task.state === 'running' && task.phase === 'downloading';
         if (transferring && Number.isInteger(task.download_speed_bps) && task.download_speed_bps > 0)
-            parts.push(`${this._formatSoftwareRate(task.download_speed_bps)}/с`);
+            parts.push(t`${this._formatSoftwareRate(task.download_speed_bps)}/с`);
         if (transferring && Number.isInteger(task.eta_seconds) && task.eta_seconds > 0)
             parts.push(`≈ ${this._formatSoftwareEta(task.eta_seconds)}`);
         else if (transferring)
-            parts.push('расчёт времени…');
+            parts.push(t('расчёт времени…'));
         return parts.join(' · ');
     }
 
     _formatSoftwareRate(bytes) {
         if (bytes >= 1024 * 1024)
-            return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+            return t`${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
         if (bytes >= 1024)
-            return `${Math.round(bytes / 1024)} КБ`;
-        return `${bytes} Б`;
+            return t`${Math.round(bytes / 1024)} КБ`;
+        return t`${bytes} Б`;
     }
 
     _formatSoftwareEta(seconds) {
         if (seconds < 60)
-            return `${seconds} сек.`;
+            return t`${seconds} сек.`;
         const minutes = Math.ceil(seconds / 60);
         if (minutes < 60)
-            return `${minutes} мин.`;
+            return t`${minutes} мин.`;
         const hours = Math.floor(minutes / 60);
-        return `${hours} ч. ${minutes % 60} мин.`;
+        return t`${hours} ч. ${minutes % 60} мин.`;
     }
 
     _prepareInstall(application) {
         let pinToGnome = true;
         const pinToggle = new St.Button({
-            label: '✓  Закрепить в панели GNOME',
+            label: t('✓  Закрепить в панели GNOME'),
             style_class: 'ai-software-option checked',
             toggle_mode: true,
             checked: true,
@@ -2217,22 +2239,22 @@ class SettingsView extends St.Widget {
         pinToggle.connect('notify::checked', () => {
             pinToGnome = pinToggle.checked;
             pinToggle.label = pinToGnome
-                ? '✓  Закрепить в панели GNOME'
-                : 'Не закреплять в панели GNOME';
+                ? t('✓  Закрепить в панели GNOME')
+                : t('Не закреплять в панели GNOME');
             pinToggle.set_style_class_name(
                 `ai-software-option${pinToGnome ? ' checked' : ''}`,
             );
         });
         this._showSoftwareConfirmation({
-            title: `Установить ${application.display_name}?`,
+            title: t`Установить ${application.display_name}?`,
             details: [
-                'Источник: Snapcraft',
-                `Канал: ${application.channel ?? 'stable'}`,
-                'Язык: системный',
-                'Расположение: стандартное для Snap',
+                t('Источник: Snapcraft'),
+                t`Канал: ${application.channel ?? 'stable'}`,
+                t('Язык: системный'),
+                t('Расположение: стандартное для Snap'),
             ],
             extra: pinToggle,
-            confirmLabel: 'Установить',
+            confirmLabel: t('Установить'),
             onCancel: () => this._openSoftware('catalog'),
             onConfirm: async () => {
                 try {
@@ -2251,7 +2273,7 @@ class SettingsView extends St.Widget {
                     );
                     this._openSoftware('catalog');
                 } catch (error) {
-                    this._showSoftwareError('Не удалось начать установку.');
+                    this._showSoftwareError(t('Не удалось начать установку.'));
                 }
             },
         });
@@ -2259,14 +2281,14 @@ class SettingsView extends St.Widget {
 
     _showInstallConfirmation(application, task) {
         this._showSoftwareConfirmation({
-            title: `Установить ${application.display_name}?`,
+            title: t`Установить ${application.display_name}?`,
             details: [
-                'Источник: Snapcraft',
-                `Канал: ${application.channel ?? 'stable'}`,
-                'Язык: системный',
-                'Расположение: стандартное для Snap',
+                t('Источник: Snapcraft'),
+                t`Канал: ${application.channel ?? 'stable'}`,
+                t('Язык: системный'),
+                t('Расположение: стандартное для Snap'),
             ],
-            confirmLabel: 'Установить',
+            confirmLabel: t('Установить'),
             onCancel: () => this._respondSoftware(task, false, 'catalog'),
             onConfirm: () => this._respondSoftware(task, true, 'catalog'),
         });
@@ -2275,7 +2297,7 @@ class SettingsView extends St.Widget {
     _prepareRemove(application) {
         let createBackup = true;
         const backupToggle = new St.Button({
-            label: '✓  Сохранить бэкап данных приложения',
+            label: t('✓  Сохранить бэкап данных приложения'),
             style_class: 'ai-software-option checked',
             toggle_mode: true,
             checked: true,
@@ -2284,17 +2306,17 @@ class SettingsView extends St.Widget {
         backupToggle.connect('notify::checked', () => {
             createBackup = backupToggle.checked;
             backupToggle.label = createBackup
-                ? '✓  Сохранить бэкап данных приложения'
-                : 'Не сохранять бэкап данных приложения';
+                ? t('✓  Сохранить бэкап данных приложения')
+                : t('Не сохранять бэкап данных приложения');
             backupToggle.set_style_class_name(
                 `ai-software-option${createBackup ? ' checked' : ''}`,
             );
         });
         this._showSoftwareConfirmation({
-            title: `Удалить ${application.display_name}?`,
-            details: ['Приложение будет удалено через snapd.'],
+            title: t`Удалить ${application.display_name}?`,
+            details: [t('Приложение будет удалено через snapd.')],
             extra: backupToggle,
-            confirmLabel: 'Удалить',
+            confirmLabel: t('Удалить'),
             destructive: true,
             onCancel: () => this._openSoftware('library'),
             onConfirm: async () => {
@@ -2312,7 +2334,7 @@ class SettingsView extends St.Widget {
                     );
                     this._showFinalRemovalConfirmation(application, staged.task);
                 } catch (_error) {
-                    this._showSoftwareError('Не удалось подготовить удаление.');
+                    this._showSoftwareError(t('Не удалось подготовить удаление.'));
                 }
             },
         });
@@ -2320,12 +2342,12 @@ class SettingsView extends St.Widget {
 
     _showFinalRemovalConfirmation(application, task) {
         const backup = task.removal_preferences?.create_backup === true
-            ? 'Бэкап будет сохранён.'
-            : 'Бэкап не будет создан.';
+            ? t('Бэкап будет сохранён.')
+            : t('Бэкап не будет создан.');
         this._showSoftwareConfirmation({
-            title: `Вы точно хотите удалить ${application.display_name}?`,
-            details: [backup, 'После подтверждения начнётся системная операция.'],
-            confirmLabel: 'Да, удалить',
+            title: t`Вы точно хотите удалить ${application.display_name}?`,
+            details: [backup, t('После подтверждения начнётся системная операция.')],
+            confirmLabel: t('Да, удалить'),
             destructive: true,
             onCancel: () => this._respondSoftware(task, false, 'library'),
             onConfirm: () => this._respondSoftware(task, true, 'library'),
@@ -2337,12 +2359,12 @@ class SettingsView extends St.Widget {
             this._showFinalRemovalConfirmation(application, task);
         else if (task.action === 'remove') {
             const backup = task.removal_preferences?.create_backup === true
-                ? 'Бэкап данных будет сохранён.'
-                : 'Бэкап данных создавать не будем.';
+                ? t('Бэкап данных будет сохранён.')
+                : t('Бэкап данных создавать не будем.');
             this._showSoftwareConfirmation({
-                title: `Удалить ${application.display_name}?`,
+                title: t`Удалить ${application.display_name}?`,
                 details: [backup],
-                confirmLabel: 'Удалить',
+                confirmLabel: t('Удалить'),
                 destructive: true,
                 onCancel: () => this._respondSoftware(task, false, 'library'),
                 onConfirm: () => this._respondSoftware(task, true, 'library'),
@@ -2375,7 +2397,7 @@ class SettingsView extends St.Widget {
         if (extra)
             card.add_child(extra);
         const buttons = new St.BoxLayout({style_class: 'ai-software-confirmation-actions'});
-        const cancel = new St.Button({label: 'Отмена', style_class: 'ai-software-confirm-cancel'});
+        const cancel = new St.Button({label: t('Отмена'), style_class: 'ai-software-confirm-cancel'});
         const confirm = new St.Button({
             label: confirmLabel,
             style_class: `ai-software-confirm${destructive ? ' danger' : ''}`,
@@ -2420,7 +2442,7 @@ class SettingsView extends St.Widget {
             }
             this._openSoftware(section);
         } catch (_error) {
-            this._showSoftwareError('Не удалось выполнить подтверждённое действие.');
+            this._showSoftwareError(t('Не удалось выполнить подтверждённое действие.'));
         }
     }
 
@@ -2429,7 +2451,7 @@ class SettingsView extends St.Widget {
             await this._runtime.softwareControl(task.task_id, action);
             this._openSoftware(section);
         } catch (_error) {
-            this._showSoftwareError('Действие сейчас недоступно для этой задачи.');
+            this._showSoftwareError(t('Действие сейчас недоступно для этой задачи.'));
         }
     }
 
@@ -2444,9 +2466,9 @@ class SettingsView extends St.Widget {
         this._softwareGeneration += 1;
         this._clearContent();
         const card = new St.BoxLayout({vertical: true, style_class: 'ai-software-confirmation'});
-        card.add_child(new St.Label({text: 'Ошибка приложений', style_class: 'ai-software-confirmation-title'}));
+        card.add_child(new St.Label({text: t('Ошибка приложений'), style_class: 'ai-software-confirmation-title'}));
         card.add_child(new St.Label({text: message, style_class: 'ai-software-confirmation-detail'}));
-        const back = new St.Button({label: 'Вернуться в библиотеку', style_class: 'ai-software-confirm'});
+        const back = new St.Button({label: t('Вернуться в библиотеку'), style_class: 'ai-software-confirm'});
         back.connect('clicked', () => this._openSoftware('library'));
         card.add_child(back);
         this._content.add_child(card);
@@ -2454,28 +2476,28 @@ class SettingsView extends St.Widget {
 
     _softwareTaskLabel(task, section) {
         if (!task)
-            return section === 'library' ? 'Установлено' : 'Установить';
+            return section === 'library' ? t('Установлено') : t('Установить');
         if (task.install_source === 'backup') {
             if (task.restore_state === 'restoring')
-                return 'Восстановление данных';
+                return t('Восстановление данных');
             if (task.restore_state === 'restored')
-                return 'Установлено из бэкапа';
+                return t('Установлено из бэкапа');
             if (Number.isInteger(task.progress_percent) && task.state !== 'completed')
-                return `Установка из бэкапа · ${task.progress_percent}%`;
-            return 'Установка из бэкапа';
+                return t`Установка из бэкапа · ${task.progress_percent}%`;
+            return t('Установка из бэкапа');
         }
         if (Number.isInteger(task.progress_percent) &&
             !['completed', 'failed', 'canceled'].includes(task.state))
             return `${task.progress_percent}%`;
         const labels = {
-            paused: 'На паузе',
-            waiting_for_network: 'Нет сети',
-            retry_wait: 'Ожидание сети',
-            completed: task.action === 'remove' ? 'Удалено' : 'Установлено',
-            failed: 'Ошибка',
-            canceled: 'Отменено',
+            paused: t('На паузе'),
+            waiting_for_network: t('Нет сети'),
+            retry_wait: t('Ожидание сети'),
+            completed: task.action === 'remove' ? t('Удалено') : t('Установлено'),
+            failed: t('Ошибка'),
+            canceled: t('Отменено'),
         };
-        return labels[task.state] ?? 'В очереди';
+        return labels[task.state] ?? t('В очереди');
     }
 
     _backupRow(backup) {
@@ -2487,12 +2509,12 @@ class SettingsView extends St.Widget {
         const info = new St.BoxLayout({vertical: true, x_expand: true});
         info.add_child(new St.Label({text: backup.display_name, style_class: 'ai-software-app-name'}));
         const days = Number.isInteger(backup.remaining_days)
-            ? `До удаления: ${backup.remaining_days} дн.`
-            : 'Срок хранения не определён';
+            ? t`До удаления: ${backup.remaining_days} дн.`
+            : t('Срок хранения не определён');
         info.add_child(new St.Label({text: days, style_class: 'ai-software-app-description'}));
         row.add_child(info);
         const restore = new St.Button({
-            label: 'Восстановить',
+            label: t('Восстановить'),
             style_class: 'ai-software-install',
             reactive: backup.state === 'available',
             can_focus: backup.state === 'available',
@@ -2505,19 +2527,19 @@ class SettingsView extends St.Widget {
 
     _prepareRestore(backup) {
         this._showSoftwareConfirmation({
-            title: `Восстановить ${backup.display_name}?`,
+            title: t`Восстановить ${backup.display_name}?`,
             details: [
-                'Приложение будет заново установлено через Snapcraft.',
-                'После установки snapd восстановит данные из выбранного бэкапа.',
+                t('Приложение будет заново установлено через Snapcraft.'),
+                t('После установки snapd восстановит данные из выбранного бэкапа.'),
             ],
-            confirmLabel: 'Восстановить',
+            confirmLabel: t('Восстановить'),
             onCancel: () => this._openSoftware('backups'),
             onConfirm: async () => {
                 try {
                     await this._runtime.softwareRestore(backup.backup_id);
                     this._openSoftware('catalog');
                 } catch (error) {
-                    this._showSoftwareError('Не удалось начать восстановление из бэкапа.');
+                    this._showSoftwareError(t('Не удалось начать восстановление из бэкапа.'));
                 }
             },
         });
@@ -2525,7 +2547,7 @@ class SettingsView extends St.Widget {
 
     _softwareLibrarySections(activeSection) {
         const sections = new St.BoxLayout({style_class: 'ai-software-library-sections'});
-        for (const [section, label] of [['library', 'Установленные'], ['backups', 'Бэкапы']]) {
+        for (const [section, label] of [['library', t('Установленные')], ['backups', t('Бэкапы')]]) {
             const button = new St.Button({
                 label,
                 style_class: `ai-software-library-section${section === activeSection ? ' active' : ''}`,
@@ -2791,7 +2813,7 @@ function chooseLocalSecurityTarget(directory = false, title = null) {
             multiple: new GLib.Variant('b', false),
             directory: new GLib.Variant('b', directory),
             modal: new GLib.Variant('b', false),
-            accept_label: new GLib.Variant('s', directory ? 'Выбрать папку' : 'Выбрать файл'),
+            accept_label: new GLib.Variant('s', directory ? t('Выбрать папку') : t('Выбрать файл')),
         };
         Gio.DBus.session.call(
             PORTAL_BUS_NAME,
@@ -2800,7 +2822,7 @@ function chooseLocalSecurityTarget(directory = false, title = null) {
             'OpenFile',
             new GLib.Variant('(ssa{sv})', [
                 '',
-                title ?? (directory ? 'Выберите папку для проверки' : 'Выберите файл для проверки'),
+                title ?? (directory ? t('Выберите папку для проверки') : t('Выберите файл для проверки')),
                 options,
             ]),
             new GLib.VariantType('(o)'),
@@ -2842,7 +2864,7 @@ function launchSystemApp(argv) {
         Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE);
         return true;
     } catch (error) {
-        logError(error, `AI-native Linux: не удалось запустить ${argv[0]}`);
+        logError(error, t`AI-native Linux: не удалось запустить ${argv[0]}`);
         return false;
     }
 }
@@ -3029,7 +3051,7 @@ class SidebarView extends St.Widget {
             x_expand: true,
         });
         this._systemSectionButton = new St.Button({
-            label: 'Система и задачи',
+            label: t('Система и задачи'),
             style_class: 'ai-sidebar-section active',
             x_expand: true,
         });
@@ -3065,23 +3087,23 @@ class SidebarView extends St.Widget {
 
     _buildSecurityContent() {
         const summary = this._card('Security Center');
-        this._securityState = this._boundMetricRow(summary, 'Состояние', 'проверка…');
-        this._securityVersion = this._boundMetricRow(summary, 'Версия', '—');
+        this._securityState = this._boundMetricRow(summary, t('Состояние'), t('проверка…'));
+        this._securityVersion = this._boundMetricRow(summary, t('Версия'), '—');
         summary.add_child(sidebarLabel(
-            'Локальная проверка. Данные не отправляются наружу.',
+            t('Локальная проверка. Данные не отправляются наружу.'),
             'ai-sidebar-caption',
         ));
         this._securityContent.add_child(summary);
 
-        const scan = this._card('Запуск проверки');
+        const scan = this._card(t('Запуск проверки'));
         const profiles = new St.BoxLayout({style_class: 'ai-security-actions', x_expand: true});
         this._securityQuickButton = new St.Button({
-            label: 'Быстрая',
+            label: t('Быстрая'),
             style_class: 'ai-sidebar-action',
             x_expand: true,
         });
         this._securityFullButton = new St.Button({
-            label: 'Полная',
+            label: t('Полная'),
             style_class: 'ai-sidebar-action',
             x_expand: true,
         });
@@ -3095,7 +3117,7 @@ class SidebarView extends St.Widget {
         profiles.add_child(this._securityFullButton);
         scan.add_child(profiles);
         this._securitySelection = sidebarLabel(
-            'Выберите файл или папку в системном проводнике.',
+            t('Выберите файл или папку в системном проводнике.'),
             'ai-sidebar-caption',
             {wrap: true},
         );
@@ -3105,12 +3127,12 @@ class SidebarView extends St.Widget {
             x_expand: true,
         });
         this._securityFileButton = new St.Button({
-            label: 'Выбрать файл',
+            label: t('Выбрать файл'),
             style_class: 'ai-sidebar-action',
             x_expand: true,
         });
         this._securityFolderButton = new St.Button({
-            label: 'Выбрать папку',
+            label: t('Выбрать папку'),
             style_class: 'ai-sidebar-action',
             x_expand: true,
         });
@@ -3124,13 +3146,13 @@ class SidebarView extends St.Widget {
         targetActions.add_child(this._securityFolderButton);
         scan.add_child(targetActions);
         this._securityScanResult = sidebarLabel(
-            'Быстрая проверка охватывает типичные рискованные места. Полная — все разрешённые области.',
+            t('Быстрая проверка охватывает типичные рискованные места. Полная — все разрешённые области.'),
             'ai-sidebar-caption',
             {wrap: true},
         );
         scan.add_child(this._securityScanResult);
         this._securityCancelButton = new St.Button({
-            label: 'Отменить проверку',
+            label: t('Отменить проверку'),
             style_class: 'ai-sidebar-action ai-sidebar-action-wide',
         });
         this._securityCancelButton.hide();
@@ -3138,9 +3160,9 @@ class SidebarView extends St.Widget {
         scan.add_child(this._securityCancelButton);
         this._securityContent.add_child(scan);
 
-        const automation = this._card('Фоновая защита');
+        const automation = this._card(t('Фоновая защита'));
         this._securityAutomaticButton = new St.Button({
-            label: 'Автоматические проверки: выкл',
+            label: t('Автоматические проверки: выкл'),
             style_class: 'ai-sidebar-action ai-sidebar-action-wide',
             toggle_mode: true,
         });
@@ -3151,25 +3173,25 @@ class SidebarView extends St.Widget {
         );
         automation.add_child(this._securityAutomaticButton);
         this._securityAutomaticDetail = sidebarLabel(
-            'Ручные проверки всегда доступны. Автоматический quick scan выключен.',
+            t('Ручные проверки всегда доступны. Автоматический quick scan выключен.'),
             'ai-sidebar-caption',
             {wrap: true},
         );
         automation.add_child(this._securityAutomaticDetail);
         this._securityHistory = sidebarLabel(
-            'История проверок пока пуста.',
+            t('История проверок пока пуста.'),
             'ai-sidebar-caption',
             {wrap: true},
         );
         automation.add_child(this._securityHistory);
         this._securityContent.add_child(automation);
 
-        const checks = this._card('Проверки Ubuntu');
+        const checks = this._card(t('Проверки Ubuntu'));
         this._securityChecks = new St.BoxLayout({vertical: true, x_expand: true});
         checks.add_child(this._securityChecks);
         this._securityContent.add_child(checks);
 
-        const findings = this._card('Активные находки');
+        const findings = this._card(t('Активные находки'));
         this._securityFindings = new St.BoxLayout({vertical: true, x_expand: true});
         findings.add_child(this._securityFindings);
         this._securityContent.add_child(findings);
@@ -3182,13 +3204,13 @@ class SidebarView extends St.Widget {
         this._securityConfirmation.hide();
         this._securityContent.add_child(this._securityConfirmation);
 
-        const quarantine = this._card('Карантин');
+        const quarantine = this._card(t('Карантин'));
         this._securityQuarantine = new St.BoxLayout({vertical: true, x_expand: true});
         quarantine.add_child(this._securityQuarantine);
         this._securityContent.add_child(quarantine);
 
         const refresh = new St.Button({
-            label: 'Обновить Security Center',
+            label: t('Обновить Security Center'),
             style_class: 'ai-sidebar-action ai-sidebar-action-wide',
             x_expand: true,
         });
@@ -3204,7 +3226,7 @@ class SidebarView extends St.Widget {
             if (!uri || this._disposed)
                 return;
             const relativePath = homeRelativePathFromUri(uri);
-            this._securitySelection.set_text(`Выбрано: ${relativePath}`);
+            this._securitySelection.set_text(t`Выбрано: ${relativePath}`);
             const payload = {target, relative_path: relativePath};
             if (target === 'folder')
                 payload.mode = 'full';
@@ -3212,7 +3234,7 @@ class SidebarView extends St.Widget {
         } catch (_error) {
             if (!this._disposed) {
                 this._securityScanResult.set_text(
-                    'Можно выбрать только локальный объект внутри домашней папки.',
+                    t('Можно выбрать только локальный объект внутри домашней папки.'),
                 );
             }
         }
@@ -3223,7 +3245,7 @@ class SidebarView extends St.Widget {
             return;
         this._securityScanInFlight = true;
         this._setSecurityScanBusy(true);
-        this._securityScanResult.set_text('Проверка ставится в очередь…');
+        this._securityScanResult.set_text(t('Проверка ставится в очередь…'));
         try {
             const job = await this._runtime.securityJobStart(payload);
             if (this._disposed)
@@ -3234,9 +3256,9 @@ class SidebarView extends St.Widget {
             this._startSecurityJobPolling();
         } catch (_error) {
             if (!this._disposed) {
-                this._securityScanResult.set_text('Не удалось выполнить проверку.');
-                const scanTitle = SECURITY_SCAN_TITLES[payload.target] ?? 'Проверка';
-                notifyUser(scanTitle, 'Не удалось выполнить проверку.');
+                this._securityScanResult.set_text(t('Не удалось выполнить проверку.'));
+                const scanTitle = SECURITY_SCAN_TITLES[payload.target] ?? t('Проверка');
+                notifyUser(scanTitle, t('Не удалось выполнить проверку.'));
                 this._securityScanInFlight = false;
                 this._setSecurityScanBusy(false);
             }
@@ -3311,15 +3333,15 @@ class SidebarView extends St.Widget {
             this._renderSecurityJob(job);
             const view = securityJobPresentation(job);
             if (view.final) {
-                const scanTitle = SECURITY_SCAN_TITLES[job.target] ?? 'Проверка';
-                notifyUser(`${scanTitle} завершена`, `${view.title}. ${view.detail}`);
+                const scanTitle = SECURITY_SCAN_TITLES[job.target] ?? t('Проверка');
+                notifyUser(t`${scanTitle} завершена`, `${view.title}. ${view.detail}`);
                 this._stopSecurityJobTracking();
                 await this._refreshSecurity();
             }
         } catch (_error) {
             if (this._disposed || this._securityJobId !== jobId)
                 return;
-            this._securityScanResult.set_text('Нет связи с проверкой. Повторяю подключение…');
+            this._securityScanResult.set_text(t('Нет связи с проверкой. Повторяю подключение…'));
             try {
                 const active = await this._runtime.securityJobStatus();
                 if (this._disposed || this._securityJobId !== jobId)
@@ -3329,7 +3351,7 @@ class SidebarView extends St.Widget {
                     this._renderSecurityJob(active);
                 } else if (active?.job === null) {
                     this._stopSecurityJobTracking();
-                    this._securityScanResult.set_text('Активных проверок нет. Последние результаты доступны в истории.');
+                    this._securityScanResult.set_text(t('Активных проверок нет. Последние результаты доступны в истории.'));
                     await this._refreshSecurity();
                 }
             } catch (_discoveryError) {
@@ -3355,7 +3377,7 @@ class SidebarView extends St.Widget {
                 this._renderSecurityJob(job);
         } catch (_error) {
             if (!this._disposed)
-                this._securityScanResult.set_text('Не удалось отменить проверку.');
+                this._securityScanResult.set_text(t('Не удалось отменить проверку.'));
         } finally {
             if (!this._disposed)
                 this._securityCancelButton.reactive = true;
@@ -3371,7 +3393,7 @@ class SidebarView extends St.Widget {
         } catch (_error) {
             if (!this._disposed) {
                 this._securityAutomaticButton.checked = !enabled;
-                this._securityAutomaticDetail.set_text('Не удалось сохранить настройку.');
+                this._securityAutomaticDetail.set_text(t('Не удалось сохранить настройку.'));
             }
         } finally {
             if (!this._disposed)
@@ -3382,26 +3404,26 @@ class SidebarView extends St.Widget {
     _renderSecuritySettings(settings) {
         const enabled = settings?.automatic_scans_enabled === true;
         this._securityAutomaticButton.checked = enabled;
-        this._securityAutomaticButton.label = `Автоматические проверки: ${enabled ? 'вкл' : 'выкл'}`;
+        this._securityAutomaticButton.label = t`Автоматические проверки: ${enabled ? t('вкл') : t('выкл')}`;
         this._securityAutomaticDetail.set_text(
             enabled
-                ? 'Quick scan запускается автоматически раз в 24 часа.'
-                : 'Ручные проверки всегда доступны. Автоматический quick scan выключен.',
+                ? t('Quick scan запускается автоматически раз в 24 часа.')
+                : t('Ручные проверки всегда доступны. Автоматический quick scan выключен.'),
         );
     }
 
     _renderSecurityHistory(history) {
         const jobs = Array.isArray(history?.jobs) ? history.jobs.slice(0, 3) : [];
         if (!jobs.length) {
-            this._securityHistory.set_text('История проверок пока пуста.');
+            this._securityHistory.set_text(t('История проверок пока пуста.'));
             return;
         }
         const lines = jobs.map(job => {
-            const label = SECURITY_SCAN_TITLES[job.target] ?? 'Проверка';
+            const label = SECURITY_SCAN_TITLES[job.target] ?? t('Проверка');
             const view = securityJobPresentation(job);
-            return `${label}: ${view.title.toLowerCase()} · файлов ${job.scanned_files ?? 0}`;
+            return t`${label}: ${view.title.toLowerCase()} · файлов ${job.scanned_files ?? 0}`;
         });
-        this._securityHistory.set_text(`Последние проверки:\n${lines.join('\n')}`);
+        this._securityHistory.set_text(t`Последние проверки:\n${lines.join('\n')}`);
     }
 
     _securityItem(item) {
@@ -3418,7 +3440,7 @@ class SidebarView extends St.Widget {
     _securityFindingItem(item) {
         const row = this._securityItem(item);
         const action = new St.Button({
-            label: 'Поместить в карантин',
+            label: t('Поместить в карантин'),
             style_class: 'ai-sidebar-action',
             x_align: Clutter.ActorAlign.START,
             reactive: Number.isInteger(item.findingId),
@@ -3433,7 +3455,7 @@ class SidebarView extends St.Widget {
         if (item.canRestore === false)
             return row;
         const action = new St.Button({
-            label: 'Восстановить',
+            label: t('Восстановить'),
             style_class: 'ai-sidebar-action',
             x_align: Clutter.ActorAlign.START,
             reactive: Boolean(item.quarantineId),
@@ -3454,13 +3476,13 @@ class SidebarView extends St.Widget {
                 return;
             this._securityQuarantineReceipt = receipt;
             this._showSecurityConfirmation({
-                title: 'Поместить файл в карантин?',
+                title: t('Поместить файл в карантин?'),
                 details: [
-                    `Файл: ${item.relativePath}`,
-                    `Размер: ${formatBytes(item.sizeBytes)}`,
-                    'Файл будет перемещён в закрытое хранилище. Его можно восстановить.',
+                    t`Файл: ${item.relativePath}`,
+                    t`Размер: ${formatBytes(item.sizeBytes)}`,
+                    t('Файл будет перемещён в закрытое хранилище. Его можно восстановить.'),
                 ],
-                confirmLabel: 'Поместить в карантин',
+                confirmLabel: t('Поместить в карантин'),
                 onCancel: async () => {
                     try {
                         await this._runtime.securityQuarantineCancel(receipt.quarantine_id);
@@ -3474,7 +3496,7 @@ class SidebarView extends St.Widget {
             });
         } catch (_error) {
             if (!this._disposed)
-                this._securityScanResult.set_text('Не удалось подготовить карантин. Файл не изменён.');
+                this._securityScanResult.set_text(t('Не удалось подготовить карантин. Файл не изменён.'));
         } finally {
             this._securityQuarantineInFlight = false;
             if (!this._disposed)
@@ -3486,13 +3508,13 @@ class SidebarView extends St.Widget {
         if (this._securityConfirmation.visible)
             return;
         this._showSecurityConfirmation({
-            title: 'Восстановить файл из карантина?',
+            title: t('Восстановить файл из карантина?'),
             details: [
-                `Исходное место: ${item.relativePath}`,
-                `Размер: ${formatBytes(item.sizeBytes)}`,
-                'Существующий файл не будет перезаписан.',
+                t`Исходное место: ${item.relativePath}`,
+                t`Размер: ${formatBytes(item.sizeBytes)}`,
+                t('Существующий файл не будет перезаписан.'),
             ],
-            confirmLabel: 'Восстановить',
+            confirmLabel: t('Восстановить'),
             onCancel: () => this._hideSecurityConfirmation(),
             onConfirm: () => this._restoreSecurityQuarantine(item),
         });
@@ -3508,7 +3530,7 @@ class SidebarView extends St.Widget {
         }
         const actions = new St.BoxLayout({style_class: 'ai-security-actions', x_expand: true});
         const cancel = new St.Button({
-            label: 'Отмена',
+            label: t('Отмена'),
             style_class: 'ai-sidebar-action',
             x_expand: true,
         });
@@ -3545,12 +3567,12 @@ class SidebarView extends St.Widget {
             );
             if (result.state !== 'quarantined')
                 throw new Error('quarantine_failed');
-            notifyUser('Security Center', 'Угроза помещена в карантин.');
+            notifyUser('Security Center', t('Угроза помещена в карантин.'));
             this._hideSecurityConfirmation();
             await this._refreshSecurity();
         } catch (_error) {
             if (!this._disposed)
-                this._securityScanResult.set_text('Не удалось поместить файл в карантин.');
+                this._securityScanResult.set_text(t('Не удалось поместить файл в карантин.'));
             this._hideSecurityConfirmation();
         } finally {
             this._securityQuarantineReceipt = null;
@@ -3564,13 +3586,13 @@ class SidebarView extends St.Widget {
             );
             if (result.state !== 'restored')
                 throw new Error('restore_failed');
-            notifyUser('Security Center', 'Файл восстановлен из карантина.');
+            notifyUser('Security Center', t('Файл восстановлен из карантина.'));
             this._hideSecurityConfirmation();
             await this._refreshSecurity();
         } catch (_error) {
             if (!this._disposed)
                 this._securityScanResult.set_text(
-                    'Не удалось восстановить файл. Возможно, исходное место уже занято.',
+                    t('Не удалось восстановить файл. Возможно, исходное место уже занято.'),
                 );
             this._hideSecurityConfirmation();
         }
@@ -3587,23 +3609,23 @@ class SidebarView extends St.Widget {
     }
 
     _buildStatusCard() {
-        const card = this._card('Состояние системы');
-        this._runtimeState = this._boundMetricRow(card, 'Ядро', 'проверка…');
-        this._capabilityState = this._boundMetricRow(card, 'Возможности', '—');
-        this._indexState = this._boundMetricRow(card, 'Индекс', '—');
-        this._schedulerState = this._boundMetricRow(card, 'Фоновая обработка', '—');
-        card.add_child(sidebarLabel('Системный монитор', 'ai-sidebar-kicker'));
-        this._monitorSummary = sidebarLabel('подключение…', 'ai-sidebar-caption');
+        const card = this._card(t('Состояние системы'));
+        this._runtimeState = this._boundMetricRow(card, t('Ядро'), t('проверка…'));
+        this._capabilityState = this._boundMetricRow(card, t('Возможности'), '—');
+        this._indexState = this._boundMetricRow(card, t('Индекс'), '—');
+        this._schedulerState = this._boundMetricRow(card, t('Фоновая обработка'), '—');
+        card.add_child(sidebarLabel(t('Системный монитор'), 'ai-sidebar-kicker'));
+        this._monitorSummary = sidebarLabel(t('подключение…'), 'ai-sidebar-caption');
         card.add_child(this._monitorSummary);
         const metrics = new St.BoxLayout({style_class: 'ai-status-main', x_expand: true});
-        this._cpuMetric = metricBlock('Загрузка ЦП', null, 'модуль не подключён');
-        this._memoryMetric = metricBlock('Оперативная память', null, 'модуль не подключён');
-        this._batteryMetric = metricBlock('Батарея', null, 'модуль не подключён', 'ai-battery-metric');
+        this._cpuMetric = metricBlock(t('Загрузка ЦП'), null, t('модуль не подключён'));
+        this._memoryMetric = metricBlock(t('Оперативная память'), null, t('модуль не подключён'));
+        this._batteryMetric = metricBlock(t('Батарея'), null, t('модуль не подключён'), 'ai-battery-metric');
         metrics.add_child(this._cpuMetric);
         metrics.add_child(this._memoryMetric);
         metrics.add_child(this._batteryMetric);
         card.add_child(metrics);
-        card.add_child(sidebarLabel('Свободное место на дисках', 'ai-sidebar-kicker'));
+        card.add_child(sidebarLabel(t('Свободное место на дисках'), 'ai-sidebar-kicker'));
         this._diskList = new St.BoxLayout({vertical: true, x_expand: true});
         card.add_child(this._diskList);
         return card;
@@ -3619,21 +3641,21 @@ class SidebarView extends St.Widget {
     }
 
     _buildTaskCard() {
-        const card = this._card('Мини-диспетчер задач');
+        const card = this._card(t('Мини-диспетчер задач'));
         const header = new St.BoxLayout({style_class: 'ai-process-header', x_expand: true});
-        header.add_child(sidebarLabel('Приложение', 'ai-process-heading', {x_expand: true}));
-        header.add_child(sidebarLabel('ЦП', 'ai-process-heading ai-process-heading-cpu'));
-        header.add_child(sidebarLabel('Память', 'ai-process-heading ai-process-heading-memory'));
+        header.add_child(sidebarLabel(t('Приложение'), 'ai-process-heading', {x_expand: true}));
+        header.add_child(sidebarLabel(t('ЦП'), 'ai-process-heading ai-process-heading-cpu'));
+        header.add_child(sidebarLabel(t('Память'), 'ai-process-heading ai-process-heading-memory'));
         card.add_child(header);
         this._processList = new St.BoxLayout({vertical: true, x_expand: true});
         card.add_child(this._processList);
         this._processCaption = sidebarLabel(
-            'Данные появятся после подключения модуля системного мониторинга.',
+            t('Данные появятся после подключения модуля системного мониторинга.'),
             'ai-sidebar-caption',
         );
         card.add_child(this._processCaption);
         this._processButton = new St.Button({
-            label: 'Показать все процессы',
+            label: t('Показать все процессы'),
             style_class: 'ai-sidebar-action',
             x_align: Clutter.ActorAlign.START,
             reactive: true,
@@ -3646,9 +3668,9 @@ class SidebarView extends St.Widget {
     }
 
     _buildActionsCard() {
-        const card = this._card('Быстрые системные действия');
+        const card = this._card(t('Быстрые системные действия'));
         const refreshButton = new St.Button({
-            label: 'Обновить системные данные',
+            label: t('Обновить системные данные'),
             style_class: 'ai-sidebar-action ai-sidebar-action-wide',
             x_expand: true,
         });
@@ -3656,18 +3678,18 @@ class SidebarView extends St.Widget {
         card.add_child(refreshButton);
 
         const settingsButton = new St.Button({
-            label: 'Открыть настройки',
+            label: t('Открыть настройки'),
             style_class: 'ai-sidebar-action ai-sidebar-action-wide',
             x_expand: true,
         });
         settingsButton.connect('clicked', () => {
             if (!launchSystemApp(['gnome-control-center']))
-                notifyUser('Настройки Ubuntu', 'Системные настройки недоступны.');
+                notifyUser(t('Настройки Ubuntu'), t('Системные настройки недоступны.'));
         });
         card.add_child(settingsButton);
 
         const updatesButton = new St.Button({
-            label: 'Проверить обновления Ubuntu',
+            label: t('Проверить обновления Ubuntu'),
             style_class: 'ai-sidebar-action ai-sidebar-action-wide',
             x_expand: true,
         });
@@ -3680,33 +3702,33 @@ class SidebarView extends St.Widget {
         if (button._checking)
             return;
         button._checking = true;
-        button.label = 'Проверяю обновления…';
+        button.label = t('Проверяю обновления…');
         button.reactive = false;
         try {
             const result = await this._runtime.checkSystemUpdates();
             const presentation = systemUpdatePresentation(result);
-            notifyUser('Обновления Ubuntu', presentation.message);
+            notifyUser(t('Обновления Ubuntu'), presentation.message);
             if (!presentation.openManager)
                 return;
             if (!launchUpdateManager())
-                notifyUser('Обновления Ubuntu', 'Менеджер обновлений недоступен.');
+                notifyUser(t('Обновления Ubuntu'), t('Менеджер обновлений недоступен.'));
         } catch (error) {
             notifyUser(
-                'Обновления Ubuntu',
-                'Ядро не смогло проверить обновления. Открываю менеджер обновлений.',
+                t('Обновления Ubuntu'),
+                t('Ядро не смогло проверить обновления. Открываю менеджер обновлений.'),
             );
             if (!launchUpdateManager())
-                notifyUser('Обновления Ubuntu', 'Менеджер обновлений недоступен.');
+                notifyUser(t('Обновления Ubuntu'), t('Менеджер обновлений недоступен.'));
             logError(error, 'AI-native Linux: backend update check failed');
         } finally {
             button._checking = false;
             button.reactive = true;
-            button.label = 'Проверить обновления Ubuntu';
+            button.label = t('Проверить обновления Ubuntu');
         }
     }
 
     _buildHistoryCard() {
-        const card = this._card('Последние действия');
+        const card = this._card(t('Последние действия'));
         this._taskList = new St.BoxLayout({
             vertical: true,
             style_class: 'ai-task-list',
@@ -3718,7 +3740,7 @@ class SidebarView extends St.Widget {
 
     _buildHistoryButton() {
         const button = new St.Button({
-            label: 'Последние действия',
+            label: t('Последние действия'),
             style_class: 'ai-sidebar-history',
             x_expand: true,
         });
@@ -3749,7 +3771,7 @@ class SidebarView extends St.Widget {
             y_expand: true,
         });
         const header = new St.BoxLayout({style_class: 'ai-sidebar-overlay-header', x_expand: true});
-        this._overlayTitle = sidebarLabel('Последние действия', 'ai-sidebar-title', {x_expand: true});
+        this._overlayTitle = sidebarLabel(t('Последние действия'), 'ai-sidebar-title', {x_expand: true});
         header.add_child(this._overlayTitle);
         const close = new St.Button({label: '×', style_class: 'ai-sidebar-overlay-close'});
         close.connect('clicked', () => this._closeOverlay());
@@ -3791,7 +3813,7 @@ class SidebarView extends St.Widget {
     }
 
     _openHistoryOverlay(loadTasks = true) {
-        this._prepareOverlay('Последние действия');
+        this._prepareOverlay(t('Последние действия'));
         this._taskList = new St.BoxLayout({vertical: true, style_class: 'ai-task-list', x_expand: true});
         this._overlayContent.add_child(this._taskList);
         if (loadTasks)
@@ -3799,21 +3821,21 @@ class SidebarView extends St.Widget {
     }
 
     _openProcessesOverlay() {
-        this._prepareOverlay('Все процессы');
+        this._prepareOverlay(t('Все процессы'));
         this._overlayMode = 'processes';
         const toolbar = new St.BoxLayout({style_class: 'ai-process-overlay-toolbar', x_expand: true});
-        toolbar.add_child(sidebarLabel('Сортировать:', 'ai-sidebar-caption', {x_expand: true}));
-        const cpu = new St.Button({label: 'ЦП', style_class: 'ai-process-sort'});
-        const memory = new St.Button({label: 'Память', style_class: 'ai-process-sort'});
+        toolbar.add_child(sidebarLabel(t('Сортировать:'), 'ai-sidebar-caption', {x_expand: true}));
+        const cpu = new St.Button({label: t('ЦП'), style_class: 'ai-process-sort'});
+        const memory = new St.Button({label: t('Память'), style_class: 'ai-process-sort'});
         cpu.connect('clicked', () => this._sortProcesses('cpu'));
         memory.connect('clicked', () => this._sortProcesses('memory'));
         toolbar.add_child(cpu);
         toolbar.add_child(memory);
         this._overlayContent.add_child(toolbar);
         const header = new St.BoxLayout({style_class: 'ai-process-header', x_expand: true});
-        header.add_child(sidebarLabel('Приложение', 'ai-process-heading', {x_expand: true}));
-        header.add_child(sidebarLabel('ЦП', 'ai-process-heading ai-process-heading-cpu'));
-        header.add_child(sidebarLabel('Память', 'ai-process-heading ai-process-heading-memory'));
+        header.add_child(sidebarLabel(t('Приложение'), 'ai-process-heading', {x_expand: true}));
+        header.add_child(sidebarLabel(t('ЦП'), 'ai-process-heading ai-process-heading-cpu'));
+        header.add_child(sidebarLabel(t('Память'), 'ai-process-heading ai-process-heading-memory'));
         this._overlayContent.add_child(header);
         this._overlayProcessList = new St.BoxLayout({vertical: true, x_expand: true});
         this._overlayContent.add_child(this._overlayProcessList);
@@ -3870,7 +3892,7 @@ class SidebarView extends St.Widget {
             return;
         this._overlayProcessList.destroy_all_children();
         if (!processes.length) {
-            this._overlayProcessList.add_child(sidebarLabel('Процессы недоступны.', 'ai-sidebar-caption'));
+            this._overlayProcessList.add_child(sidebarLabel(t('Процессы недоступны.'), 'ai-sidebar-caption'));
             return;
         }
         for (const process of processes)
@@ -3908,7 +3930,7 @@ class SidebarView extends St.Widget {
                 this._schedulerState.set_text(status.scheduler);
                 this._renderTasks(tasks.tasks ?? []);
             } else {
-                this._runtimeState.set_text('недоступно');
+                this._runtimeState.set_text(t('недоступно'));
                 this._capabilityState.set_text('—');
                 this._indexState.set_text('—');
                 this._schedulerState.set_text('—');
@@ -3953,7 +3975,7 @@ class SidebarView extends St.Widget {
             this._securityQuarantine.destroy_all_children();
             if (view.checks.length === 0) {
                 this._securityChecks.add_child(sidebarLabel(
-                    'Проверки недоступны.', 'ai-sidebar-caption',
+                    t('Проверки недоступны.'), 'ai-sidebar-caption',
                 ));
             } else {
                 for (const item of view.checks)
@@ -3961,7 +3983,7 @@ class SidebarView extends St.Widget {
             }
             if (view.findings.length === 0) {
                 this._securityFindings.add_child(sidebarLabel(
-                    'Активных находок нет.', 'ai-sidebar-caption',
+                    t('Активных находок нет.'), 'ai-sidebar-caption',
                 ));
             } else {
                 for (const item of view.findings)
@@ -3969,7 +3991,7 @@ class SidebarView extends St.Widget {
             }
             if (view.quarantine.length === 0) {
                 this._securityQuarantine.add_child(sidebarLabel(
-                    'Карантин пуст.', 'ai-sidebar-caption',
+                    t('Карантин пуст.'), 'ai-sidebar-caption',
                 ));
             } else {
                 for (const item of view.quarantine)
@@ -3978,19 +4000,19 @@ class SidebarView extends St.Widget {
         } catch (_error) {
             if (this._disposed)
                 return;
-            this._securityState.set_text('недоступен');
+            this._securityState.set_text(t('недоступен'));
             this._securityVersion.set_text('—');
             this._securityChecks.destroy_all_children();
             this._securityFindings.destroy_all_children();
             this._securityQuarantine.destroy_all_children();
             this._securityChecks.add_child(sidebarLabel(
-                'Модуль защиты сейчас недоступен.', 'ai-sidebar-caption',
+                t('Модуль защиты сейчас недоступен.'), 'ai-sidebar-caption',
             ));
             this._securityFindings.add_child(sidebarLabel(
-                'Данные о находках недоступны.', 'ai-sidebar-caption',
+                t('Данные о находках недоступны.'), 'ai-sidebar-caption',
             ));
             this._securityQuarantine.add_child(sidebarLabel(
-                'Данные карантина недоступны.', 'ai-sidebar-caption',
+                t('Данные карантина недоступны.'), 'ai-sidebar-caption',
             ));
         } finally {
             this._securityRefreshing = false;
@@ -4005,7 +4027,7 @@ class SidebarView extends St.Widget {
         this._batteryMetric.setMetric(view.battery.value, view.battery.detail);
         this._diskList.destroy_all_children();
         if (!view.disks.length) {
-            this._diskList.add_child(sidebarLabel('Диски недоступны.', 'ai-sidebar-caption'));
+            this._diskList.add_child(sidebarLabel(t('Диски недоступны.'), 'ai-sidebar-caption'));
         } else {
             for (const disk of view.disks)
                 this._diskList.add_child(metricRow(disk.label, disk.value, 'ai-disk-row'));
@@ -4023,7 +4045,7 @@ class SidebarView extends St.Widget {
         this._processCaption.visible = this._processes.length === 0;
         this._processButton.reactive = this._processes.length > 0;
         this._processButton.visible = this._processes.length > 0;
-        this._processButton.label = 'Показать все процессы';
+        this._processButton.label = t('Показать все процессы');
     }
 
     async refreshTasks() {
@@ -4041,7 +4063,7 @@ class SidebarView extends St.Widget {
         this._taskList.destroy_all_children();
         if (!tasks.length) {
             this._taskList.add_child(sidebarLabel(
-                'Последних действий пока нет.',
+                t('Последних действий пока нет.'),
                 'ai-sidebar-caption',
             ));
             return;
@@ -4063,7 +4085,7 @@ class SidebarView extends St.Widget {
             if (this._disposed)
                 return;
             this._taskList.destroy_all_children();
-            const back = new St.Button({label: '← К списку', style_class: 'ai-task-row'});
+            const back = new St.Button({label: t('← К списку'), style_class: 'ai-task-row'});
             back.connect('clicked', () => this.refreshTasks());
             this._taskList.add_child(back);
             const presentation = taskDetailPresentation(task);
@@ -4180,9 +4202,9 @@ class Panel extends St.Widget {
         this._views.add_child(this._settings);
 
         this._tabButtons = [
-            new TabButton('Боковая панель', 'view-sidebar-symbolic'),
-            new TabButton('Рабочая область', 'folder-symbolic'),
-            new TabButton('Настройки', 'preferences-system-symbolic'),
+            new TabButton(t('Боковая панель'), 'view-sidebar-symbolic'),
+            new TabButton(t('Рабочая область'), 'folder-symbolic'),
+            new TabButton(t('Настройки'), 'preferences-system-symbolic'),
         ];
         const tabWidth = Math.floor((PANEL_WIDTH - 14) / this._tabButtons.length);
         this._tabButtons.forEach((button, index) => {
@@ -4210,6 +4232,7 @@ class Panel extends St.Widget {
     }
 
     _selectTab(index) {
+        this._selectedTab = index;
         const views = [this._sidebar, this._workspace, this._settings];
         views.forEach((view, viewIndex) => view.visible = viewIndex === index);
         this._tabButtons.forEach((button, buttonIndex) => button.setActive(buttonIndex === index));
@@ -4254,6 +4277,34 @@ class Panel extends St.Widget {
 });
 
 export default class AiNativeLinuxExtension extends Extension {
+    _detachPanel() {
+        if (this._monitorChangedId) {
+            Main.layoutManager.disconnect(this._monitorChangedId);
+            this._monitorChangedId = 0;
+        }
+        if (this._panel?._accentChangedId) {
+            this._preferences.disconnect(this._panel._accentChangedId);
+            this._panel._accentChangedId = 0;
+        }
+        this._panel?.destroy();
+        this._panel = null;
+    }
+
+    _changeLanguage() {
+        setLanguage(this._preferences.get_string('interface-language'));
+        const tab = this._panel?._selectedTab ?? 2;
+        const draft = this._panel?._workspace?._entry?.get_text() ?? '';
+        this._detachPanel();
+        try {
+            this._attachPanel();
+            this._panel._selectTab(tab);
+            this._panel._workspace?._entry?.set_text(draft);
+        } catch (error) {
+            this._detachPanel();
+            this._attachFallback(error);
+        }
+    }
+
     _attachPanel() {
         this._panel = new Panel(this._runtime, this.dir, this._preferences);
         Main.layoutManager.addChrome(this._panel, {trackFullscreen: false, affectsStruts: false});
@@ -4267,7 +4318,7 @@ export default class AiNativeLinuxExtension extends Extension {
         // visible fallback makes the failure diagnosable and avoids leaving a
         // stale ERROR state with no UI at all.
         this._panel = new St.Button({
-            label: 'AI-native Linux: ошибка панели',
+            label: t('AI-native Linux: ошибка панели'),
             style_class: 'ai-native-fallback',
             reactive: true,
         });
@@ -4298,6 +4349,9 @@ export default class AiNativeLinuxExtension extends Extension {
         this._runtime = new RuntimeClient();
         this._preferences = this.getSettings();
         notificationSettings = this._preferences;
+        loadLanguageCatalogs(this.dir);
+        setLanguage(this._preferences.get_string('interface-language'));
+        this._languageChangedId = this._preferences.connect('changed::interface-language', () => this._changeLanguage());
         try {
             this._attachPanel();
         } catch (error) {
@@ -4327,15 +4381,11 @@ export default class AiNativeLinuxExtension extends Extension {
     }
 
     disable() {
-        if (this._monitorChangedId) {
-            Main.layoutManager.disconnect(this._monitorChangedId);
-            this._monitorChangedId = 0;
+        if (this._languageChangedId) {
+            this._preferences.disconnect(this._languageChangedId);
+            this._languageChangedId = 0;
         }
-        if (this._panel?._accentChangedId) {
-            this._preferences.disconnect(this._panel._accentChangedId);
-            this._panel._accentChangedId = 0;
-        }
-        this._panel?.destroy();
+        this._detachPanel();
         this._runtime?.destroy();
         if (this._stylesheetLoaded && this._stylesheet) {
             this._theme.unload_stylesheet(this._stylesheet);

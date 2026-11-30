@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
@@ -25,21 +26,21 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
         return actor;
     };
     const button = text => new St.Button({label: text, style_class: 'ai-settings-action', can_focus: true});
-    const back = button('← Назад');
+    const back = button(t('← Назад'));
     back.connect('clicked', () => onBack?.());
     root.add_child(back);
-    root.add_child(label('Распознавание документов', 'ai-settings-heading-title'));
-    root.add_child(label('Выберите изображение или PDF из домашней папки. Распознавание выполняется локально. При вопросе фрагмент текста передаётся выбранной модели.'));
+    root.add_child(label(t('Распознавание документов'), 'ai-settings-heading-title'));
+    root.add_child(label(t('Выберите изображение или PDF из домашней папки. Распознавание выполняется локально. При вопросе фрагмент текста передаётся выбранной модели.')));
     const card = new St.BoxLayout({vertical: true, style_class: 'ai-settings-card', x_expand: true});
     root.add_child(card);
-    const state = label('Загрузка настроек…');
+    const state = label(t('Загрузка настроек…'));
     const engine = label('');
-    const toggle = button('Включить');
+    const toggle = button(t('Включить'));
     card.add_child(state);
     card.add_child(engine);
     card.add_child(toggle);
-    const choose = button('Выбрать изображение или PDF');
-    const cancel = button('Отменить распознавание');
+    const choose = button(t('Выбрать изображение или PDF'));
+    const cancel = button(t('Отменить распознавание'));
     cancel.hide();
     card.add_child(choose);
     card.add_child(cancel);
@@ -47,50 +48,50 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
     const preview = label('');
     card.add_child(document);
     card.add_child(preview);
-    card.add_child(label('На страницах PDF с готовым текстом используется этот текст. Изображения на таких страницах могут быть пропущены. OCR не гарантирует понимание таблиц, формул и фотографий.'));
-    const question = new St.Entry({style_class: 'ai-settings-entry', hint_text: 'Вопрос по документу', can_focus: true, x_expand: true});
-    const ask = button('Спросить модель');
+    card.add_child(label(t('На страницах PDF с готовым текстом используется этот текст. Изображения на таких страницах могут быть пропущены. OCR не гарантирует понимание таблиц, формул и фотографий.')));
+    const question = new St.Entry({style_class: 'ai-settings-entry', hint_text: t('Вопрос по документу'), can_focus: true, x_expand: true});
+    const ask = button(t('Спросить модель'));
     const answer = label('');
     card.add_child(question);
     card.add_child(ask);
     card.add_child(answer);
-    const refresh = button('Обновить состояние');
+    const refresh = button(t('Обновить состояние'));
     refresh.connect('clicked', () => load());
     card.add_child(refresh);
     const errorText = error => ({
-        ocr_disabled: 'Распознавание выключено.',
-        ocr_unavailable: 'Модуль распознавания недоступен.',
-        ocr_source_not_permitted: 'Выберите обычный файл внутри домашней папки.',
-        ocr_invalid_source: 'Этот файл не подходит. Выберите обычное изображение или PDF.',
-        ocr_unreadable: 'Не удалось прочитать выбранный файл.',
-        ocr_too_large: 'Файл превышает допустимый размер.',
-        ocr_source_changed: 'Файл изменился. Выберите его снова.',
-        ocr_receipt_unavailable: 'Выбор файла устарел. Выберите файл снова.',
-        ocr_busy: 'Другой документ ещё обрабатывается.',
-        ocr_source_unavailable: 'Результат устарел. Обработайте документ снова.',
-        ocr_settings_changed: 'Настройки изменились. Повторите операцию.',
-        ocr_timeout: 'Время распознавания истекло.',
-        ocr_cancelled: 'Распознавание отменено.',
-        ocr_interrupted: 'Обработка прервана перезапуском. Выберите документ снова.',
-        ocr_no_text: 'Текст не извлечён. Проверьте страницы, наличие движка и языков.',
-        ocr_unsupported_type: 'Поддерживаются только PNG, JPEG и PDF.',
-        ocr_too_many_pages: 'В PDF слишком много страниц. Выберите документ меньшего размера.',
-        ocr_invalid_pdf: 'Не удалось разобрать этот PDF.',
-        ocr_encrypted: 'PDF защищён паролем. Выберите доступную копию документа.',
-        ocr_resource_limit_unavailable: 'Не удалось безопасно запустить обработчик.',
-        engine_unavailable: 'Движок OCR недоступен',
-        language_unavailable: 'Нужный язык не установлен',
-        renderer_unavailable: 'Обработка сканов PDF недоступна',
-        invalid_image: 'Повреждённое или неподдерживаемое изображение',
-        too_many_pixels: 'Изображение превышает допустимые размеры',
-        ocr_failed: 'Не удалось распознать текст на странице',
-        model_unavailable: 'Выбранная модель недоступна.',
-        provider_unavailable: 'Модель не ответила. Повторите вопрос позже.',
-        workspace_model_busy: 'Модель занята. Дождитесь завершения текущей задачи.',
-    }[error?.code] ?? 'Не удалось выполнить операцию. Обновите состояние и повторите.');
+        ocr_disabled: t('Распознавание выключено.'),
+        ocr_unavailable: t('Модуль распознавания недоступен.'),
+        ocr_source_not_permitted: t('Выберите обычный файл внутри домашней папки.'),
+        ocr_invalid_source: t('Этот файл не подходит. Выберите обычное изображение или PDF.'),
+        ocr_unreadable: t('Не удалось прочитать выбранный файл.'),
+        ocr_too_large: t('Файл превышает допустимый размер.'),
+        ocr_source_changed: t('Файл изменился. Выберите его снова.'),
+        ocr_receipt_unavailable: t('Выбор файла устарел. Выберите файл снова.'),
+        ocr_busy: t('Другой документ ещё обрабатывается.'),
+        ocr_source_unavailable: t('Результат устарел. Обработайте документ снова.'),
+        ocr_settings_changed: t('Настройки изменились. Повторите операцию.'),
+        ocr_timeout: t('Время распознавания истекло.'),
+        ocr_cancelled: t('Распознавание отменено.'),
+        ocr_interrupted: t('Обработка прервана перезапуском. Выберите документ снова.'),
+        ocr_no_text: t('Текст не извлечён. Проверьте страницы, наличие движка и языков.'),
+        ocr_unsupported_type: t('Поддерживаются только PNG, JPEG и PDF.'),
+        ocr_too_many_pages: t('В PDF слишком много страниц. Выберите документ меньшего размера.'),
+        ocr_invalid_pdf: t('Не удалось разобрать этот PDF.'),
+        ocr_encrypted: t('PDF защищён паролем. Выберите доступную копию документа.'),
+        ocr_resource_limit_unavailable: t('Не удалось безопасно запустить обработчик.'),
+        engine_unavailable: t('Движок OCR недоступен'),
+        language_unavailable: t('Нужный язык не установлен'),
+        renderer_unavailable: t('Обработка сканов PDF недоступна'),
+        invalid_image: t('Повреждённое или неподдерживаемое изображение'),
+        too_many_pixels: t('Изображение превышает допустимые размеры'),
+        ocr_failed: t('Не удалось распознать текст на странице'),
+        model_unavailable: t('Выбранная модель недоступна.'),
+        provider_unavailable: t('Модель не ответила. Повторите вопрос позже.'),
+        workspace_model_busy: t('Модель занята. Дождитесь завершения текущей задачи.'),
+    }[error?.code] ?? t('Не удалось выполнить операцию. Обновите состояние и повторите.'));
     function controls() {
         const available = settings?.available === true;
-        toggle.label = settings?.enabled ? 'Выключить' : 'Включить';
+        toggle.label = settings?.enabled ? t('Выключить') : t('Включить');
         toggle.reactive = !busy && available;
         choose.reactive = !busy && !active() && available && settings?.enabled === true;
         cancel.reactive = !busy && active();
@@ -112,26 +113,26 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
     function renderJob(value) {
         job = value?.job_id ? value : null;
         if (!job) { document.text = ''; preview.text = ''; return; }
-        document.text = `${job.source_name} · страниц: ${job.page_count}`;
-        const texts = {queued: 'Подготовка документа…', running: 'Распознавание…', cancelling: 'Отменяю обработку…', completed: 'Текст извлечён.', partial: 'Текст извлечён не полностью.', cancelled: 'Распознавание отменено.', failed: 'Обработка завершилась ошибкой.', interrupted: 'Обработка была прервана.'};
-        state.text = job.error_code ? errorText({code: job.error_code}) : (texts[job.state] ?? 'Обновите состояние.');
+        document.text = t`${job.source_name} · страниц: ${job.page_count}`;
+        const texts = {queued: t('Подготовка документа…'), running: t('Распознавание…'), cancelling: t('Отменяю обработку…'), completed: t('Текст извлечён.'), partial: t('Текст извлечён не полностью.'), cancelled: t('Распознавание отменено.'), failed: t('Обработка завершилась ошибкой.'), interrupted: t('Обработка была прервана.')};
+        state.text = job.error_code ? errorText({code: job.error_code}) : (texts[job.state] ?? t('Обновите состояние.'));
         preview.text = (Array.isArray(job.pages) ? job.pages : []).map(page =>
-            `Страница ${page.number}${page.method === 'native' ? ' · готовый текст' : ' · OCR'}\n` +
-            (page.error ? errorText({code: page.error}) : page.text || 'Текст не найден') +
-            (page.preview_truncated ? '\nПоказан сокращённый фрагмент.' : '')
+            t`Страница ${page.number}${page.method === 'native' ? t(' · готовый текст') : ' · OCR'}\n` +
+            (page.error ? errorText({code: page.error}) : page.text || t('Текст не найден')) +
+            (page.preview_truncated ? t('\nПоказан сокращённый фрагмент.') : '')
         ).join('\n\n');
-        if (job.truncated) state.text += ' Достигнут лимит текста.';
+        if (job.truncated) state.text += t(' Достигнут лимит текста.');
     }
     function renderSettings(value) {
         settings = value;
         const info = value.engine ?? {};
         const availableLanguages = info.languages ?? [];
-        const missing = [['eng', 'английского'], ['rus', 'русского']]
+        const missing = [['eng', t('английского')], ['rus', t('русского')]]
             .filter(([code]) => !availableLanguages.includes(code)).map(([, name]) => name);
         engine.text = info.tesseract_available
-            ? `Русский и английский распознаются автоматически.${missing.length ? ` Нет данных для ${missing.join(' и ')} языка; результат может быть неполным.` : ''}${info.pdftoppm_available ? '' : ' Обработка сканов PDF недоступна.'}`
-            : 'Движок OCR не найден. Доступны PDF с готовым текстом.';
-        state.text = !value.available ? 'Модуль недоступен.' : value.enabled ? 'Распознавание включено.' : 'Распознавание выключено.';
+            ? t`Русский и английский распознаются автоматически.${missing.length ? t` Нет данных для ${missing.join(t(' и '))} языка; результат может быть неполным.` : ''}${info.pdftoppm_available ? '' : t(' Обработка сканов PDF недоступна.')}`
+            : t('Движок OCR не найден. Доступны PDF с готовым текстом.');
+        state.text = !value.available ? t('Модуль недоступен.') : value.enabled ? t('Распознавание включено.') : t('Распознавание выключено.');
     }
     async function perform(title, operation) {
         if (busy || disposed) return;
@@ -144,7 +145,7 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
         finally { busy = false; if (!disposed) { controls(); schedule(); } }
     }
     async function load() {
-        return perform('Обновление…', async () => {
+        return perform(t('Обновление…'), async () => {
             const value = await runtime.request('POST', '/v1/ocr/settings', {}, 30000);
             const current = await runtime.request('POST', '/v1/ocr/status', {});
             if (disposed) return;
@@ -153,7 +154,7 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
         });
     }
     async function save(payload) {
-        return perform('Сохранение…', async () => {
+        return perform(t('Сохранение…'), async () => {
             const value = await runtime.request('POST', '/v1/ocr/settings', payload, 30000);
             if (disposed) return;
             renderSettings(value);
@@ -178,27 +179,27 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
         finally { polling = false; if (!disposed) { controls(); schedule(); } }
     }
     toggle.connect('clicked', () => save({enabled: !settings.enabled}));
-    choose.connect('clicked', () => perform('Выбор файла…', async () => {
+    choose.connect('clicked', () => perform(t('Выбор файла…'), async () => {
         const path = await chooseFile();
-        if (disposed || !path) { if (!disposed) state.text = 'Файл не выбран.'; return; }
+        if (disposed || !path) { if (!disposed) state.text = t('Файл не выбран.'); return; }
         const receipt = await runtime.request('POST', '/v1/ocr/prepare', {path}, 30000);
         if (disposed) return;
         const value = await runtime.request('POST', '/v1/ocr/start', {receipt_id: receipt.receipt_id});
         if (!disposed) { answer.text = ''; renderJob(value); }
     }));
-    cancel.connect('clicked', () => perform('Отмена…', async () => {
+    cancel.connect('clicked', () => perform(t('Отмена…'), async () => {
         const value = await runtime.request('POST', '/v1/ocr/cancel', {job_id: job.job_id});
         if (!disposed) renderJob(value);
     }));
     ask.connect('clicked', () => {
         const text = question.get_text().trim();
-        if (!text || !job?.source_id) { state.text = 'Введите вопрос по документу.'; return; }
+        if (!text || !job?.source_id) { state.text = t('Введите вопрос по документу.'); return; }
         const sourceId = job.source_id;
-        perform('Модель готовит ответ…', async () => {
+        perform(t('Модель готовит ответ…'), async () => {
             const value = await runtime.request('POST', '/v1/ocr/ask', {source_id: sourceId, text}, 130000);
             if (disposed || job?.source_id !== sourceId) return;
-            answer.text = `${value.answer}\n\nИсточник: ${value.source_name}${value.source_truncated ? '\nОтвет основан на неполном тексте документа.' : ''}${value.answer_truncated ? '\nОтвет сокращён.' : ''}`;
-            state.text = 'Ответ готов.';
+            answer.text = t`${value.answer}\n\nИсточник: ${value.source_name}${value.source_truncated ? t('\nОтвет основан на неполном тексте документа.') : ''}${value.answer_truncated ? t('\nОтвет сокращён.') : ''}`;
+            state.text = t('Ответ готов.');
         });
     });
     controls();

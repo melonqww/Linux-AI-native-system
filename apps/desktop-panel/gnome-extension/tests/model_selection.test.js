@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {t} from '../i18n.js';
 
 const source = readFileSync(new URL('../extension.js', import.meta.url), 'utf8');
 const start = source.indexOf('    _openModelSelector() {');
@@ -38,9 +39,9 @@ const fireTimer = () => {
     timers.delete(id);
     callback();
 };
-const methods = new Function('St', 'ModalDialog', 'Clutter', 'Pango', 'formatBytes', 'GLib',
+const methods = new Function('t', 'St', 'ModalDialog', 'Clutter', 'Pango', 'formatBytes', 'GLib',
     `return ({${source.slice(start, end)}});`)(
-    {Label: Actor, ScrollView: Actor, BoxLayout: Actor, Button: Actor, Icon: Actor, PolicyType: {}},
+    t, {Label: Actor, ScrollView: Actor, BoxLayout: Actor, Button: Actor, Icon: Actor, PolicyType: {}},
     {ModalDialog: Dialog}, {KEY_Escape: 1}, {EllipsizeMode: {END: 1}}, size => `${size} B`, GLib);
 const flush = () => new Promise(resolve => setImmediate(resolve));
 function view(runtime) {

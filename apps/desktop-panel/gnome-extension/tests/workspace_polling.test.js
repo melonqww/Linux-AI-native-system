@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {t} from '../i18n.js';
 
 const source = readFileSync(new URL('../extension.js', import.meta.url), 'utf8');
 const start = source.indexOf('    async _pollWorkspace() {');
 const end = source.indexOf('\n    _renderWorkspaceMessages(', start);
 assert.ok(start >= 0 && end > start);
-const poll = new Function(`return ({${source.slice(start, end)}});`)()._pollWorkspace;
+const poll = new Function('t', `return ({${source.slice(start, end)}});`)(t)._pollWorkspace;
 
 test('outages are deduplicated until a complete successful poll restores the connection', async () => {
     let failRun = true;

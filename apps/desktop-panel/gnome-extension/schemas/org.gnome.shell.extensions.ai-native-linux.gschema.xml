@@ -11,5 +11,10 @@
       <summary>Panel accent color</summary>
       <description>Controls the accent color used by the AI-native Linux panel.</description>
     </key>
+    <key name="interface-language" type="s">
+      <default>'ru'</default>
+      <summary>Panel interface language</summary>
+      <description>Language code from the installed translation catalogs. Unknown codes fall back to Russian.</description>
+    </key>
   </schema>
 </schemalist>

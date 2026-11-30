@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {t} from '../i18n.js';
 import {securityPresentation,securityScanPresentation,securityJobPresentation} from '../panel-presenter.js';
 const source=readFileSync(new URL('../extension.js',import.meta.url),'utf8');
 const start=source.indexOf('    _stopSecurityJobTracking() {');
@@ -8,8 +9,8 @@ const end=source.indexOf('\n    _renderSecurityJob(',start);
 assert.ok(start>=0&&end>start);
 const methodsSource=source.slice(start,end).replace("\n    async _pollSecurityJob", ",\n    async _pollSecurityJob");
 const removed=[];
-const methods=new Function('GLib','securityJobPresentation','notifyUser','SECURITY_SCAN_TITLES',`return ({${methodsSource}});`)(
-    {Source:{remove(id){removed.push(id);}}}, job=>({final:['completed','failed','partial','cancelled'].includes(job.state),title:job.state,detail:'result'}),()=>{},{},
+const methods=new Function('t','GLib','securityJobPresentation','notifyUser','SECURITY_SCAN_TITLES',`return ({${methodsSource}});`)(
+    t, {Source:{remove(id){removed.push(id);}}}, job=>({final:['completed','failed','partial','cancelled'].includes(job.state),title:job.state,detail:'result'}),()=>{},{},
 );
 function view(status){
     return {...methods,_runtime:{securityJobStatus:status},_securityJobId:'old',_securityJobPollSourceId:7,_securityScanInFlight:true,
@@ -48,7 +49,7 @@ test('interrupted quarantine records require manual review without restore actio
     const end=source.indexOf('\n    async _prepareSecurityQuarantine(',start);
     let buttons=0;
     const row={add_child(){}};
-    const method=new Function('St',`return ({${source.slice(start,end)}});`)({Button:class{constructor(){buttons++;}}})._securityQuarantineItem;
+    const method=new Function('t','St',`return ({${source.slice(start,end)}});`)(t,{Button:class{constructor(){buttons++;}}})._securityQuarantineItem;
     assert.equal(method.call({_securityItem:()=>row},result.quarantine[0]),row);assert.equal(buttons,0);
 });
 test('detection does not hide incomplete coverage',()=>{

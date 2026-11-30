@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,7 +22,7 @@ class GnomeExtensionFilesTest(unittest.TestCase):
     def test_metadata_is_valid(self):
         metadata = json.loads((ROOT / "metadata.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["uuid"], "ai-native-linux@melonqww")
-        self.assertEqual(metadata["version"], 15)
+        self.assertEqual(metadata["version"], 16)
         self.assertIn("46", metadata["shell-version"])
 
     def test_runtime_files_exist(self):
@@ -47,12 +48,15 @@ class GnomeExtensionFilesTest(unittest.TestCase):
         self.assertIn('gnome-extensions list --enabled', script)
         self.assertIn('AI-native Linux: panel construction failed', script)
         self.assertIn("panel_files=(metadata.json extension.js runtime-client.js", script)
-        self.assertIn("panel-presenter.js web-settings.js ocr-settings.js api-settings.js stylesheet.css)", script)
+        self.assertIn("panel-presenter.js web-settings.js ocr-settings.js api-settings.js i18n.js language-catalogs.js stylesheet.css)", script)
         self.assertIn('glib-compile-schemas "${TARGET_DIR}/schemas"', script)
         self.assertIn("install-user-service.sh", script)
 
     def test_native_panel_contract_is_present(self):
         source = (ROOT / "extension.js").read_text(encoding="utf-8")
+        # Literal translation wrappers preserve the existing view structure.
+        source = re.sub(r"\bt\(('(?:\\.|[^'\\])*')\)", r"\1", source)
+        source = re.sub(r"\bt(?=`)", "", source)
         for marker in (
             "Main.layoutManager.addChrome",
             "monitors-changed",
@@ -350,7 +354,7 @@ class GnomeExtensionFilesTest(unittest.TestCase):
         node = shutil.which("node")
         if node is None:
             self.skipTest("node is not installed")
-        for script in ("web_settings_test.cjs", "security_recovery.test.js", "ocr_settings_test.cjs", "api_settings_test.cjs"):
+        for script in ("web_settings_test.cjs", "security_recovery.test.js", "ocr_settings_test.cjs", "api_settings_test.cjs", "i18n.test.js"):
             with self.subTest(script=script):
                 result = subprocess.run(
                     [node, str(ROOT / "tests" / script)],

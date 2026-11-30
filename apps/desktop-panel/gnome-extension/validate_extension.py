@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -60,6 +61,26 @@ def validate_assets(source: Path, installed: Path | None = None) -> bool:
     return ok
 
 
+def validate_languages(source: Path, installed: Path | None = None) -> bool:
+    ok = True
+    for code in ("ru", "en"):
+        ok &= check((source / f"{code}.json").is_file(), f"{code} language catalog is present")
+    for path in sorted(source.glob("*.json")):
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+            valid = (value["code"] == path.stem and isinstance(value["name"], str)
+                     and isinstance(value["messages"], dict)
+                     and all(isinstance(text, str) and sorted(re.findall(r"\{\d+\}", key)) == sorted(re.findall(r"\{\d+\}", text))
+                             for key, text in value["messages"].items()))
+        except (ValueError, KeyError, TypeError):
+            valid = False
+        ok &= check(valid, f"{path.name} language catalog and placeholders are valid")
+        if installed is not None:
+            target = installed / path.name
+            ok &= check(target.is_file() and digest(path) == digest(target), f"installed language matches {path.name}")
+    return ok
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -76,13 +97,14 @@ def main() -> int:
         "runtime-client.js",
         "panel-presenter.js",
         "web-settings.js",
-        "ocr-settings.js", "api-settings.js",
+        "ocr-settings.js", "api-settings.js", "i18n.js", "language-catalogs.js",
         "stylesheet.css",
         "install.sh",
     )
     for filename in required:
         ok &= check((ROOT / filename).is_file(), f"repository has {filename}")
     ok &= validate_assets(ROOT / "assets")
+    ok &= validate_languages(ROOT / "locales")
 
     metadata = json.loads((ROOT / "metadata.json").read_text(encoding="utf-8"))
     ok &= check(metadata.get("uuid") == UUID, "metadata UUID is correct")
@@ -146,7 +168,7 @@ def main() -> int:
 
     node = shutil.which("node")
     if node:
-        for filename in ("extension.js", "runtime-client.js", "panel-presenter.js", "web-settings.js", "ocr-settings.js", "api-settings.js"):
+        for filename in ("extension.js", "runtime-client.js", "panel-presenter.js", "web-settings.js", "ocr-settings.js", "api-settings.js", "i18n.js", "language-catalogs.js"):
             result = subprocess.run(
                 [node, "--check", str(ROOT / filename)],
                 capture_output=True,
@@ -160,6 +182,7 @@ def main() -> int:
 
     if args.installed:
         installed = Path.home() / ".local" / "share" / "gnome-shell" / "extensions" / UUID
+        ok &= validate_languages(ROOT / "locales", installed / "locales")
         ok &= validate_assets(ROOT / "assets", installed / "assets")
         for filename in required[:5]:
             installed_file = installed / filename

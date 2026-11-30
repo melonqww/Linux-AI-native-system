@@ -22,8 +22,8 @@ const GLib = {PRIORITY_DEFAULT: 0, SOURCE_REMOVE: false,
 const Pango = {WrapMode: {WORD_CHAR: 1}};
 const source = fs.readFileSync('apps/desktop-panel/gnome-extension/ocr-settings.js', 'utf8')
     .replace(/import .* from 'gi:\/\/.*';/g, '')
-    .replace('export function createOcrSettings', 'function createOcrSettings') + '\nthis.createOcrSettings = createOcrSettings;';
-const context = {St, GLib, Pango}; vm.runInNewContext(source, context);
+    .replace("import {t} from './i18n.js';", '').replace('export function createOcrSettings', 'function createOcrSettings') + '\nthis.createOcrSettings = createOcrSettings;';
+const context = {St, GLib, Pango, t: require('./load-i18n.cjs').t}; vm.runInNewContext(source, context);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const fireTimer = async () => { const [id, callback] = timers.entries().next().value; timers.delete(id); callback(); await tick(); };
 

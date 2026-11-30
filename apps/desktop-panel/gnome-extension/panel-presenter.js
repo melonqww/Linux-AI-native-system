@@ -1,38 +1,39 @@
+import {t} from './i18n.js';
 const ACTIVITY_LABELS = Object.freeze({
-    'documents.search': 'Поиск документов',
-    'files.copy': 'Копирование файлов',
-    'documents.scan': 'Сканирование документов',
-    'documents.ocr': 'Распознавание документов',
+    get 'documents.search'() { return t('Поиск документов'); },
+    get 'files.copy'() { return t('Копирование файлов'); },
+    get 'documents.scan'() { return t('Сканирование документов'); },
+    get 'documents.ocr'() { return t('Распознавание документов'); },
 });
 
 const TASK_STATE_LABELS = Object.freeze({
-    planned: 'запланировано',
-    running: 'выполняется',
-    awaiting_approval: 'ожидает подтверждения',
-    interrupted: 'прервано',
-    completed: 'завершено',
-    completed_with_skips: 'завершено с пропусками',
-    failed: 'не выполнено',
-    cancelled: 'отменено',
+    get planned() { return t('запланировано'); },
+    get running() { return t('выполняется'); },
+    get awaiting_approval() { return t('ожидает подтверждения'); },
+    get interrupted() { return t('прервано'); },
+    get completed() { return t('завершено'); },
+    get completed_with_skips() { return t('завершено с пропусками'); },
+    get failed() { return t('не выполнено'); },
+    get cancelled() { return t('отменено'); },
 });
 
 const SCHEDULER_LABELS = Object.freeze({
-    idle: 'ожидание',
-    updating: 'обновление',
-    paused_load: 'пауза из-за нагрузки',
-    degraded: 'ограниченный режим',
+    get idle() { return t('ожидание'); },
+    get updating() { return t('обновление'); },
+    get paused_load() { return t('пауза из-за нагрузки'); },
+    get degraded() { return t('ограниченный режим'); },
 });
 
 const RUNTIME_ERROR_MESSAGES = Object.freeze({
-    runtime_unavailable: 'Ядро не запущено или недоступно.',
-    runtime_timeout: 'Ядро не ответило вовремя.',
-    service_unavailable: 'Нужный компонент ядра сейчас недоступен.',
-    workspace_model_busy: 'Модель занята ответом по странице. Повторите после завершения.',
-    workspace_busy: 'Рабочая область занята. Повторите позже.',
-    intent_compiler_unavailable: 'Понимание естественных запросов сейчас недоступно.',
-    invalid_request: 'Запрос не удалось обработать.',
-    secure_transport_required: 'Действие требует защищённого соединения.',
-    task_action_not_available: 'Это действие сейчас недоступно.',
+    get runtime_unavailable() { return t('Ядро не запущено или недоступно.'); },
+    get runtime_timeout() { return t('Ядро не ответило вовремя.'); },
+    get service_unavailable() { return t('Нужный компонент ядра сейчас недоступен.'); },
+    get workspace_model_busy() { return t('Модель занята ответом по странице. Повторите после завершения.'); },
+    get workspace_busy() { return t('Рабочая область занята. Повторите позже.'); },
+    get intent_compiler_unavailable() { return t('Понимание естественных запросов сейчас недоступно.'); },
+    get invalid_request() { return t('Запрос не удалось обработать.'); },
+    get secure_transport_required() { return t('Действие требует защищённого соединения.'); },
+    get task_action_not_available() { return t('Это действие сейчас недоступно.'); },
 });
 
 function safeArray(value) {
@@ -52,7 +53,7 @@ export function compilationMessage(compilation) {
         return null;
     return safeText(
         compilation?.clarification_question,
-        'Не удалось надёжно подготовить план. Уточните запрос.',
+        t('Не удалось надёжно подготовить план. Уточните запрос.'),
     );
 }
 
@@ -60,9 +61,9 @@ export function executionPresentation(result) {
     if (result?.state === 'awaiting_approval' && result.approval_request)
         return {kind: 'approval', request: result.approval_request};
     if (result?.state === 'cancelled')
-        return {kind: 'message', text: 'Действие отменено.'};
+        return {kind: 'message', text: t('Действие отменено.')};
     if (result?.state !== 'completed')
-        return {kind: 'message', text: 'Задачу не удалось выполнить.'};
+        return {kind: 'message', text: t('Задачу не удалось выполнить.')};
 
     const lines = [];
     for (const step of safeArray(result.steps)) {
@@ -73,20 +74,20 @@ export function executionPresentation(result) {
             const resultCount = Number.isInteger(output.result_count)
                 ? output.result_count
                 : output.results.length;
-            lines.push(`Найдено файлов: ${resultCount}`);
+            lines.push(t`Найдено файлов: ${resultCount}`);
             for (const item of output.results.slice(0, 20))
                 lines.push(safeText(item?.path));
             if (output.results.length > 20)
-                lines.push(`…и ещё ${output.results.length - 20}`);
+                lines.push(t`…и ещё ${output.results.length - 20}`);
         } else if (Array.isArray(output.copied_paths)) {
             const copiedCount = Number.isInteger(output.copied_count)
                 ? output.copied_count
                 : output.copied_paths.length;
-            lines.push(`Скопировано файлов: ${copiedCount}`);
-            lines.push(`Папка: ${safeText(output.destination)}`);
+            lines.push(t`Скопировано файлов: ${copiedCount}`);
+            lines.push(t`Папка: ${safeText(output.destination)}`);
         }
     }
-    return {kind: 'message', text: lines.length ? lines.join('\n') : 'Готово.'};
+    return {kind: 'message', text: lines.length ? lines.join('\n') : t('Готово.')};
 }
 
 export function approvalPresentation(request) {
@@ -95,32 +96,32 @@ export function approvalPresentation(request) {
         .filter(name => typeof name === 'string' && name.length > 0)
         .slice(0, 5);
     const lines = [
-        `Скопировать файлов: ${itemCount}`,
-        `Назначение: ${safeText(request?.destination)}`,
+        t`Скопировать файлов: ${itemCount}`,
+        t`Назначение: ${safeText(request?.destination)}`,
     ];
     if (names.length)
-        lines.push(`Файлы: ${names.join(', ')}${itemCount > names.length ? '…' : ''}`);
+        lines.push(t`Файлы: ${names.join(', ')}${itemCount > names.length ? '…' : ''}`);
     return {
-        title: 'ТРЕБУЕТСЯ ПОДТВЕРЖДЕНИЕ · R1',
+        title: t('ТРЕБУЕТСЯ ПОДТВЕРЖДЕНИЕ · R1'),
         details: lines.join('\n'),
-        confirmLabel: 'Подтвердить',
-        cancelLabel: 'Отменить',
+        confirmLabel: t('Подтвердить'),
+        cancelLabel: t('Отменить'),
     };
 }
 
 export function runtimeErrorMessage(code) {
     if (typeof code !== 'string')
-        return 'Ядро временно недоступно.';
-    return RUNTIME_ERROR_MESSAGES[code] ?? 'Задачу не удалось выполнить.';
+        return t('Ядро временно недоступно.');
+    return RUNTIME_ERROR_MESSAGES[code] ?? t('Задачу не удалось выполнить.');
 }
 
 export function systemPresentation(health, capabilities, index) {
     const scheduler = index?.scheduler ?? {};
     return {
-        runtime: health?.status === 'ok' ? 'подключено' : 'недоступно',
+        runtime: health?.status === 'ok' ? t('подключено') : t('недоступно'),
         capabilities: `${safeArray(capabilities?.capabilities).length}`,
-        index: `${safeCount(index?.content_index?.sources)} документов · ${safeCount(index?.catalog?.entries)} файлов`,
-        scheduler: `${schedulerLabel(scheduler.state)} · очередь ${safeCount(scheduler.queued)}`,
+        index: t`${safeCount(index?.content_index?.sources)} документов · ${safeCount(index?.catalog?.entries)} файлов`,
+        scheduler: t`${schedulerLabel(scheduler.state)} · очередь ${safeCount(scheduler.queued)}`,
     };
 }
 
@@ -131,7 +132,7 @@ export function systemUpdatePresentation(result) {
         return {
             available: false,
             openManager: true,
-            message: 'Проверка в панели недоступна. Открываю менеджер обновлений.',
+            message: t('Проверка в панели недоступна. Открываю менеджер обновлений.'),
         };
     }
     const count = result.available_count;
@@ -139,14 +140,14 @@ export function systemUpdatePresentation(result) {
         return {
             available: true,
             openManager: false,
-            message: 'Обновлений нет — система актуальна.',
+            message: t('Обновлений нет — система актуальна.'),
         };
     }
     if (count === 0) {
         return {
             available: true,
             openManager: true,
-            message: 'Список пакетов нужно обновить. Открываю менеджер обновлений.',
+            message: t('Список пакетов нужно обновить. Открываю менеджер обновлений.'),
         };
     }
     const securityCount = Number.isInteger(result.security_count) && result.security_count > 0
@@ -155,9 +156,9 @@ export function systemUpdatePresentation(result) {
     return {
         available: true,
         openManager: true,
-        message: `Доступно обновлений: ${count}.` +
-            (securityCount ? ` Из них обновлений безопасности: ${securityCount}.` : '') +
-            ' Открываю менеджер обновлений.',
+        message: t`Доступно обновлений: ${count}.` +
+            (securityCount ? t` Из них обновлений безопасности: ${securityCount}.` : '') +
+            t(' Открываю менеджер обновлений.'),
     };
 }
 
@@ -167,24 +168,24 @@ export function securityPresentation(snapshot) {
     const ready = module.state === 'ready';
     const verdict = posture.verdict;
     const summary = !ready
-        ? {label: 'Недоступен', style: 'neutral'}
+        ? {label: t('Недоступен'), style: 'neutral'}
         : verdict === 'findings_detected'
-        ? {label: 'Требует внимания', style: 'error'}
+        ? {label: t('Требует внимания'), style: 'error'}
         : verdict === 'no_findings'
-            ? {label: 'Системных замечаний нет', style: 'connected'}
-            : {label: 'Неполные данные', style: 'neutral'};
+            ? {label: t('Системных замечаний нет'), style: 'connected'}
+            : {label: t('Неполные данные'), style: 'neutral'};
     const checkLabels = {
-        security_updates: 'Обновления безопасности',
-        firewall: 'Сетевой экран',
+        security_updates: t('Обновления безопасности'),
+        firewall: t('Сетевой экран'),
         apparmor: 'AppArmor',
-        listening_ports: 'Открытые порты',
-        autostart: 'Автозапуск',
-        scanner_rules: 'Правила сканирования',
+        listening_ports: t('Открытые порты'),
+        autostart: t('Автозапуск'),
+        scanner_rules: t('Правила сканирования'),
     };
     const stateLabels = {
-        healthy: ['Норма', 'connected'],
-        finding: ['Внимание', 'error'],
-        unknown: ['Нет данных', 'neutral'],
+        healthy: [t('Норма'), 'connected'],
+        finding: [t('Внимание'), 'error'],
+        unknown: [t('Нет данных'), 'neutral'],
     };
     const checks = safeArray(posture.observations).slice(0, 8).map(item => {
         const [status, style] = stateLabels[item?.state] ?? stateLabels.unknown;
@@ -192,26 +193,26 @@ export function securityPresentation(snapshot) {
             return {
                 title: checkLabels.scanner_rules,
                 detail: item?.reason_code === 'clamd_and_local_rules'
-                    ? 'Локальные правила и ClamAV настроены. Доступность движка и актуальность баз здесь не проверяются.'
-                    : 'Локальные правила подключены. Доступность ClamAV и актуальность баз здесь не проверяются.',
-                status: 'Правила подключены', style: 'neutral',
+                    ? t('Локальные правила и ClamAV настроены. Доступность движка и актуальность баз здесь не проверяются.')
+                    : t('Локальные правила подключены. Доступность ClamAV и актуальность баз здесь не проверяются.'),
+                status: t('Правила подключены'), style: 'neutral',
             };
         }
         const count = Number.isInteger(item?.count) && item.count >= 0
-            ? ` · объектов: ${item.count}`
+            ? t` · объектов: ${item.count}`
             : '';
         return {
-            title: checkLabels[item?.check_id] ?? 'Проверка системы',
-            detail: `Уровень: ${safeText(item?.severity, 'info')}${count}`,
+            title: checkLabels[item?.check_id] ?? t('Проверка системы'),
+            detail: t`Уровень: ${safeText(item?.severity, 'info')}${count}`,
             status,
             style,
         };
     });
     const findings = safeArray(snapshot?.findings?.findings).slice(0, 10).map(item => ({
         findingId: Number.isInteger(item?.finding_id) ? item.finding_id : null,
-        title: safeText(item?.classification, 'Подозрительный файл'),
-        detail: safeText(item?.relative_path, 'Путь недоступен'),
-        relativePath: safeText(item?.relative_path, 'Путь недоступен'),
+        title: safeText(item?.classification, t('Подозрительный файл')),
+        detail: safeText(item?.relative_path, t('Путь недоступен')),
+        relativePath: safeText(item?.relative_path, t('Путь недоступен')),
         sizeBytes: safeCount(item?.size_bytes),
         status: safeText(item?.severity, 'unknown').toUpperCase(),
         style: ['high', 'critical'].includes(item?.severity) ? 'error' : 'neutral',
@@ -221,20 +222,20 @@ export function securityPresentation(snapshot) {
         .slice(0, 10).map(item => ({
             quarantineId: safeText(item?.quarantine_id, ''),
             findingId: Number.isInteger(item?.finding_id) ? item.finding_id : null,
-            title: 'Нужна ручная проверка',
-            detail: `${safeText(item?.relative_path, 'Путь недоступен')} · перемещение прервано; состояние файла требует проверки.`,
-            relativePath: safeText(item?.relative_path, 'Путь недоступен'),
-            sizeBytes: safeCount(item?.size_bytes), status: 'ПРЕРВАНО',
+            title: t('Нужна ручная проверка'),
+            detail: t`${safeText(item?.relative_path, t('Путь недоступен'))} · перемещение прервано; состояние файла требует проверки.`,
+            relativePath: safeText(item?.relative_path, t('Путь недоступен')),
+            sizeBytes: safeCount(item?.size_bytes), status: t('ПРЕРВАНО'),
             style: 'error', canRestore: false,
         })).filter(item => item.quarantineId);
     const quarantine = [...recovery, ...safeArray(snapshot?.quarantine?.items).slice(0, 10).map(item => ({
         quarantineId: safeText(item?.quarantine_id, ''),
         findingId: Number.isInteger(item?.finding_id) ? item.finding_id : null,
-        title: 'Изолированный объект',
-        detail: safeText(item?.relative_path, 'Путь недоступен'),
-        relativePath: safeText(item?.relative_path, 'Путь недоступен'),
+        title: t('Изолированный объект'),
+        detail: safeText(item?.relative_path, t('Путь недоступен')),
+        relativePath: safeText(item?.relative_path, t('Путь недоступен')),
         sizeBytes: safeCount(item?.size_bytes),
-        status: 'В КАРАНТИНЕ',
+        status: t('В КАРАНТИНЕ'),
         style: 'neutral',
         canRestore: item?.state === undefined || item.state === 'quarantined',
     })).filter(item => item.quarantineId)].slice(0, 10);
@@ -254,22 +255,22 @@ export function securityScanPresentation(result) {
     const skipped = safeCount(result?.skipped_files);
     if (result?.verdict === 'malware_detected') {
         return {
-            title: 'Обнаружены угрозы',
-            detail: `Проверено: ${scanned} · угроз: ${threats} · пропущено: ${skipped}` +
-                (result?.status !== 'completed' ? ' · проверка неполная' : ''),
+            title: t('Обнаружены угрозы'),
+            detail: t`Проверено: ${scanned} · угроз: ${threats} · пропущено: ${skipped}` +
+                (result?.status !== 'completed' ? t(' · проверка неполная') : ''),
             style: 'error',
         };
     }
     if (result?.status === 'completed' && result?.verdict === 'no_threat_detected') {
         return {
-            title: 'Угроз не обнаружено',
-            detail: `Проверено файлов: ${scanned} · пропущено: ${skipped}`,
+            title: t('Угроз не обнаружено'),
+            detail: t`Проверено файлов: ${scanned} · пропущено: ${skipped}`,
             style: 'connected',
         };
     }
     return {
-        title: 'Проверка завершена частично',
-        detail: `Проверено: ${scanned} · неизвестно: ${safeCount(result?.unknown_files)} · пропущено: ${skipped}`,
+        title: t('Проверка завершена частично'),
+        detail: t`Проверено: ${scanned} · неизвестно: ${safeCount(result?.unknown_files)} · пропущено: ${skipped}`,
         style: 'neutral',
     };
 }
@@ -283,14 +284,14 @@ export function securityJobPresentation(job) {
     const elapsed = safeCount(job?.elapsed_seconds);
     if (['queued', 'running', 'cancelling'].includes(state)) {
         const title = state === 'queued'
-            ? 'Проверка ожидает запуска'
+            ? t('Проверка ожидает запуска')
             : state === 'cancelling'
-                ? 'Проверка отменяется'
-                : 'Проверка выполняется';
+                ? t('Проверка отменяется')
+                : t('Проверка выполняется');
         return {
             final: false,
             title,
-            detail: `Проверено: ${scanned} · ${bytes} · угроз: ${threats} · ${elapsed} с`,
+            detail: t`Проверено: ${scanned} · ${bytes} · угроз: ${threats} · ${elapsed} с`,
             style: 'neutral',
         };
     }
@@ -305,17 +306,17 @@ export function securityJobPresentation(job) {
     if (state === 'cancelled') {
         return {
             final: true,
-            title: threats > 0 ? 'Проверка отменена; обнаружены угрозы' : 'Проверка отменена',
-            detail: `Проверено: ${scanned} · ${bytes} · пропущено: ${skipped}` +
-                (threats > 0 ? ` · угроз: ${threats}` : ''),
+            title: threats > 0 ? t('Проверка отменена; обнаружены угрозы') : t('Проверка отменена'),
+            detail: t`Проверено: ${scanned} · ${bytes} · пропущено: ${skipped}` +
+                (threats > 0 ? t` · угроз: ${threats}` : ''),
             style: threats > 0 ? 'error' : 'neutral',
         };
     }
     if (state === 'failed') {
         return {
             final: true,
-            title: 'Проверка завершилась ошибкой',
-            detail: `Проверено файлов: ${scanned}` + (threats > 0 ? ` · угроз: ${threats}` : ''),
+            title: t('Проверка завершилась ошибкой'),
+            detail: t`Проверено файлов: ${scanned}` + (threats > 0 ? t` · угроз: ${threats}` : ''),
             style: 'error',
         };
     }
@@ -326,12 +327,12 @@ export function monitorPresentation(snapshot) {
     if (snapshot?.supported !== true) {
         return {
             available: false,
-            cpu: {value: null, detail: 'модуль недоступен'},
-            memory: {value: null, detail: 'модуль недоступен'},
-            battery: {value: null, detail: 'не обнаружена'},
+            cpu: {value: null, detail: t('модуль недоступен')},
+            memory: {value: null, detail: t('модуль недоступен')},
+            battery: {value: null, detail: t('не обнаружена')},
             disks: [],
             processes: [],
-            summary: 'системные метрики недоступны',
+            summary: t('системные метрики недоступны'),
         };
     }
     const cpu = snapshot.cpu ?? {};
@@ -342,37 +343,37 @@ export function monitorPresentation(snapshot) {
         formatLoadPercent(value, cpu.logical_cpus),
     );
     const topology = [
-        Number.isInteger(cpu.physical_cores) ? `ядер ${cpu.physical_cores}` : '',
-        Number.isInteger(cpu.logical_cpus) ? `потоков ${cpu.logical_cpus}` : '',
-        Number.isInteger(cpu.packages) ? `пакетов ${cpu.packages}` : '',
+        Number.isInteger(cpu.physical_cores) ? t`ядер ${cpu.physical_cores}` : '',
+        Number.isInteger(cpu.logical_cpus) ? t`потоков ${cpu.logical_cpus}` : '',
+        Number.isInteger(cpu.packages) ? t`пакетов ${cpu.packages}` : '',
     ].filter(Boolean).join(' · ');
     const cpuDetails = [
         cpuTemperature,
-        load.length ? `Нагрузка 1/5/15 мин: ${load.join(' / ')}` : '',
+        load.length ? t`Нагрузка 1/5/15 мин: ${load.join(' / ')}` : '',
         topology,
-    ].filter(Boolean).join(' · ') || 'датчики недоступны';
+    ].filter(Boolean).join(' · ') || t('датчики недоступны');
     const usedMemory = safeCount(memory.used_bytes);
     const totalMemory = safeCount(memory.total_bytes);
     const swapUsed = safeCount(memory.swap_used_bytes);
     const swapTotal = safeCount(memory.swap_total_bytes);
     const channelMode = safeText(memory.channel_mode, 'unknown');
     const channelLabel = {
-        single: 'одноканальная',
-        dual: 'двухканальная',
-        triple: 'трёхканальная',
-        quad: 'четырёхканальная',
-        multi: 'многоканальная',
-        unknown: 'канальность неизвестна',
+        single: t('одноканальная'),
+        dual: t('двухканальная'),
+        triple: t('трёхканальная'),
+        quad: t('четырёхканальная'),
+        multi: t('многоканальная'),
+        unknown: t('канальность неизвестна'),
     }[channelMode] ?? channelMode;
     const memoryDetails = totalMemory > 0
-        ? `${formatBytes(usedMemory)} из ${formatBytes(totalMemory)}` +
+        ? t`${formatBytes(usedMemory)} из ${formatBytes(totalMemory)}` +
             (swapTotal > 0 ? ` · swap ${formatBytes(swapUsed)}` : '') +
             ` · ${channelLabel}`
-        : 'данные недоступны';
+        : t('данные недоступны');
     const batteryDetails = battery.present === true
         ? [batteryStatusLabel(battery.status), formatTemperature(battery.temperature_celsius)]
             .filter(Boolean).join(' · ')
-        : 'не обнаружена';
+        : t('не обнаружена');
     const uptime = formatDuration(snapshot.uptime_seconds);
     return {
         available: true,
@@ -384,7 +385,7 @@ export function monitorPresentation(snapshot) {
         },
         disks: safeArray(snapshot.disks).slice(0, 16).map(disk => ({
             label: diskLabel(disk),
-            value: `${formatBytes(safeCount(disk?.free_bytes))} из ${formatBytes(safeCount(disk?.total_bytes))}`,
+            value: t`${formatBytes(safeCount(disk?.free_bytes))} из ${formatBytes(safeCount(disk?.total_bytes))}`,
         })),
         processes: safeArray(snapshot.processes).slice(0, 20).map(process => ({
             pid: safeCount(process?.pid),
@@ -392,18 +393,18 @@ export function monitorPresentation(snapshot) {
             cpu: `${safePercent(process?.cpu_percent) ?? 0}%`,
             memory: formatBytes(safeCount(process?.memory_bytes)),
         })),
-        summary: uptime ? `работает ${uptime}` : 'данные обновлены',
+        summary: uptime ? t`работает ${uptime}` : t('данные обновлены'),
     };
 }
 
 function diskLabel(disk) {
-    const mount = safeText(disk?.mount_point, 'неизвестно');
+    const mount = safeText(disk?.mount_point, t('неизвестно'));
     const windowsDrive = mount.match(/^([A-Za-z]):(?:\\|$)/);
     if (windowsDrive)
-        return `Диск ${windowsDrive[1].toUpperCase()}`;
+        return t`Диск ${windowsDrive[1].toUpperCase()}`;
     const source = typeof disk?.source === 'string' ? disk.source : '';
     const sourceName = source.split('/').filter(Boolean).pop();
-    return `Диск ${sourceName || mount}`;
+    return t`Диск ${sourceName || mount}`;
 }
 
 function formatLoadPercent(value, logicalCpus) {
@@ -416,12 +417,12 @@ function formatLoadPercent(value, logicalCpus) {
 export function formatBytes(value) {
     const bytes = safeCount(value);
     if (bytes >= 1024 ** 3)
-        return `${(bytes / 1024 ** 3).toFixed(1)} ГБ`;
+        return t`${(bytes / 1024 ** 3).toFixed(1)} ГБ`;
     if (bytes >= 1024 ** 2)
-        return `${Math.round(bytes / 1024 ** 2)} МБ`;
+        return t`${Math.round(bytes / 1024 ** 2)} МБ`;
     if (bytes >= 1024)
-        return `${Math.round(bytes / 1024)} КБ`;
-    return `${bytes} Б`;
+        return t`${Math.round(bytes / 1024)} КБ`;
+    return t`${bytes} Б`;
 }
 
 function safePercent(value) {
@@ -438,12 +439,12 @@ function formatTemperature(value) {
 
 function batteryStatusLabel(status) {
     return {
-        charging: 'заряжается',
-        discharging: 'от батареи',
-        full: 'заряжена',
-        'not charging': 'не заряжается',
-        mixed: 'смешанное состояние',
-    }[status] ?? 'состояние неизвестно';
+        charging: t('заряжается'),
+        discharging: t('от батареи'),
+        full: t('заряжена'),
+        'not charging': t('не заряжается'),
+        mixed: t('смешанное состояние'),
+    }[status] ?? t('состояние неизвестно');
 }
 
 function formatDuration(seconds) {
@@ -454,38 +455,38 @@ function formatDuration(seconds) {
     const hours = Math.floor(totalMinutes % 1440 / 60);
     const minutes = totalMinutes % 60;
     if (days > 0)
-        return `${days} д. ${hours} ч.`;
+        return t`${days} д. ${hours} ч.`;
     if (hours > 0)
-        return `${hours} ч. ${minutes} мин.`;
-    return `${minutes} мин.`;
+        return t`${hours} ч. ${minutes} мин.`;
+    return t`${minutes} мин.`;
 }
 
 export function taskRowLabel(task) {
     return `${activityLabel(task?.activity)} · ${taskStateLabel(task?.state)} · ` +
-        `${safeCount(task?.processed_count)} обработано · ${safeCount(task?.skipped_count)} пропущено`;
+        t`${safeCount(task?.processed_count)} обработано · ${safeCount(task?.skipped_count)} пропущено`;
 }
 
 export function taskDetailPresentation(task) {
     return {
         title: `${activityLabel(task?.activity)} · ${taskStateLabel(task?.state)}`,
-        counts: `Обработано: ${safeCount(task?.processed_count)} · ` +
-            `успешно: ${safeCount(task?.succeeded_count)} · ` +
-            `пропущено: ${safeCount(task?.skipped_count)}`,
+        counts: t`Обработано: ${safeCount(task?.processed_count)} · ` +
+            t`успешно: ${safeCount(task?.succeeded_count)} · ` +
+            t`пропущено: ${safeCount(task?.skipped_count)}`,
         references: safeArray(task?.references).map(reference => ({
-            text: `${safeText(reference?.display_name)}${reference?.available ? '' : ' · недоступен'}\n${safeText(reference?.locator)}`,
+            text: `${safeText(reference?.display_name)}${reference?.available ? '' : t(' · недоступен')}\n${safeText(reference?.locator)}`,
             available: reference?.available === true,
         })),
     };
 }
 
 export function activityLabel(activity) {
-    return ACTIVITY_LABELS[activity] ?? 'Системная задача';
+    return ACTIVITY_LABELS[activity] ?? t('Системная задача');
 }
 
 export function taskStateLabel(state) {
-    return TASK_STATE_LABELS[state] ?? 'неизвестно';
+    return TASK_STATE_LABELS[state] ?? t('неизвестно');
 }
 
 export function schedulerLabel(state) {
-    return SCHEDULER_LABELS[state] ?? 'нет данных';
+    return SCHEDULER_LABELS[state] ?? t('нет данных');
 }

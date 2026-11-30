@@ -13,6 +13,7 @@ from ai_native_turns import TurnRequest
 from .catalog import OperationCatalog, OperationDefinition
 from .contracts import ModelRequest, ModelTurn, ModelTurnKind
 from .destinations import destination_role, explicitly_named_destination
+from .prompt_context import runtime_prompt_context
 from .provider import (
     IntentProviderResponseError,
 )
@@ -147,6 +148,16 @@ class SemanticProviderError(IntentProviderResponseError):
 
 
 class SemanticModelProvider:
+    def _complete(self, payload: Mapping[str, object]) -> Mapping[str, object]:
+        messages = [dict(message) for message in payload["messages"]]
+        for message in messages:
+            if message.get("role") == "system":
+                message["content"] += "\n\n" + runtime_prompt_context()
+                break
+        else:
+            messages.insert(0, {"role": "system", "content": runtime_prompt_context()})
+        return self._chat({**payload, "messages": messages})
+
     def compile(self, request: ModelRequest) -> Mapping[str, object]:
         turn = self.route(request)
         if turn.kind is not ModelTurnKind.ACTION or turn.intent_payload is None:
@@ -220,7 +231,7 @@ class SemanticModelProvider:
                 "seed": 0,
             },
         }
-        envelope = self._chat(payload)
+        envelope = self._complete(payload)
         message = envelope.get("message")
         if not isinstance(message, Mapping) or message.get("tool_calls"):
             raise SemanticProviderError("Model chat response is invalid")
@@ -258,7 +269,7 @@ class SemanticModelProvider:
                 "seed": 0,
             },
         }
-        envelope = self._chat(payload)
+        envelope = self._complete(payload)
         message = envelope.get("message")
         if not isinstance(message, Mapping):
             raise SemanticProviderError("Model response has no message object")
@@ -272,7 +283,7 @@ class SemanticModelProvider:
             retry_payload = deepcopy(payload)
             retry_payload["options"]["temperature"] = 0.2
             retry_payload["options"]["seed"] = 1
-            envelope = self._chat(retry_payload)
+            envelope = self._complete(retry_payload)
             message = envelope.get("message")
             if not isinstance(message, Mapping):
                 raise SemanticProviderError("Model response has no message object")
@@ -1341,7 +1352,7 @@ class SemanticModelProvider:
                 "seed": 0,
             },
         }
-        envelope = self._chat(payload)
+        envelope = self._complete(payload)
         message = envelope.get("message")
         if not isinstance(message, Mapping) or message.get("tool_calls"):
             raise SemanticProviderError("Model summary response is invalid")
@@ -1405,7 +1416,7 @@ class SemanticModelProvider:
                 "seed": 0,
             },
         }
-        envelope = self._chat(payload)
+        envelope = self._complete(payload)
         message = envelope.get("message")
         if not isinstance(message, Mapping) or message.get("tool_calls"):
             raise SemanticProviderError("Model composition response is invalid")
@@ -1463,7 +1474,7 @@ class SemanticModelProvider:
     def _structured_message(
         self, payload: Mapping[str, object], label: str
     ) -> Mapping[str, object]:
-        envelope = self._chat(payload)
+        envelope = self._complete(payload)
         message = envelope.get("message")
         if not isinstance(message, Mapping) or message.get("tool_calls"):
             raise SemanticProviderError(f"Model {label} response is invalid")

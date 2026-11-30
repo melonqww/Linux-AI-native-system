@@ -35,11 +35,20 @@ if command -v gnome-extensions >/dev/null 2>&1; then
     sleep 1
 fi
 
-panel_files=(metadata.json extension.js runtime-client.js panel-presenter.js web-settings.js ocr-settings.js api-settings.js stylesheet.css)
+panel_files=(metadata.json extension.js runtime-client.js panel-presenter.js web-settings.js ocr-settings.js api-settings.js i18n.js language-catalogs.js stylesheet.css)
 for panel_file in "${panel_files[@]}"; do
     cp "${SCRIPT_DIR}/${panel_file}" "${TARGET_DIR}/${panel_file}"
     if ! cmp -s "${SCRIPT_DIR}/${panel_file}" "${TARGET_DIR}/${panel_file}"; then
         echo "Error: installed panel file does not match the repository: ${panel_file}" >&2
+        exit 1
+    fi
+done
+
+mkdir -p "${TARGET_DIR}/locales"
+cp "${SCRIPT_DIR}/locales/"*.json "${TARGET_DIR}/locales/"
+for catalog in "${SCRIPT_DIR}/locales/"*.json; do
+    if ! cmp -s "${catalog}" "${TARGET_DIR}/locales/$(basename "${catalog}")"; then
+        echo "Error: installed language catalog does not match the repository" >&2
         exit 1
     fi
 done

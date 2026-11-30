@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {t} from '../i18n.js';
 
 // Exercise the actual asynchronous view method without requiring a GNOME session.
 const source = readFileSync(new URL('../extension.js', import.meta.url), 'utf8');
@@ -14,8 +15,8 @@ class Actor {
     get_children() { return this.children; }
     destroy() {}
 }
-const methods = new Function('RuntimeRequestError', 'St',
-    `return ({${source.slice(start, end)}});`)(RuntimeRequestError, {
+const methods = new Function('t', 'RuntimeRequestError', 'St',
+    `return ({${source.slice(start, end)}});`)(t, RuntimeRequestError, {
     BoxLayout: Actor,
     Label: Actor,
 });
