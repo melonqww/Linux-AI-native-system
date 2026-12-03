@@ -1,4 +1,5 @@
 import {t} from './i18n.js';
+import {sourceEvidenceText} from './source-evidence.js';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
@@ -48,7 +49,7 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
     const preview = label('');
     card.add_child(document);
     card.add_child(preview);
-    card.add_child(label(t('На страницах PDF с готовым текстом используется этот текст. Изображения на таких страницах могут быть пропущены. OCR не гарантирует понимание таблиц, формул и фотографий.')));
+    card.add_child(label(t('Готовый текст PDF дополняется распознанным текстом изображений на странице. OCR может пропускать текст и не гарантирует понимание таблиц, формул и фотографий.')));
     const question = new St.Entry({style_class: 'ai-settings-entry', hint_text: t('Вопрос по документу'), can_focus: true, x_expand: true});
     const ask = button(t('Спросить модель'));
     const answer = label('');
@@ -81,6 +82,7 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
         ocr_resource_limit_unavailable: t('Не удалось безопасно запустить обработчик.'),
         engine_unavailable: t('Движок OCR недоступен'),
         language_unavailable: t('Нужный язык не установлен'),
+        page_inspection_failed: t('Не удалось проверить изображения страницы. Готовый текст сохранён.'),
         renderer_unavailable: t('Обработка сканов PDF недоступна'),
         invalid_image: t('Повреждённое или неподдерживаемое изображение'),
         too_many_pixels: t('Изображение превышает допустимые размеры'),
@@ -117,8 +119,8 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
         const texts = {queued: t('Подготовка документа…'), running: t('Распознавание…'), cancelling: t('Отменяю обработку…'), completed: t('Текст извлечён.'), partial: t('Текст извлечён не полностью.'), cancelled: t('Распознавание отменено.'), failed: t('Обработка завершилась ошибкой.'), interrupted: t('Обработка была прервана.')};
         state.text = job.error_code ? errorText({code: job.error_code}) : (texts[job.state] ?? t('Обновите состояние.'));
         preview.text = (Array.isArray(job.pages) ? job.pages : []).map(page =>
-            t`Страница ${page.number}${page.method === 'native' ? t(' · готовый текст') : ' · OCR'}\n` +
-            (page.error ? errorText({code: page.error}) : page.text || t('Текст не найден')) +
+            t`Страница ${page.number}${page.method === 'native' ? t(' · готовый текст') : page.method === 'mixed' ? t(' · готовый текст + OCR') : ' · OCR'}\n` +
+            [page.error ? errorText({code: page.error}) : '', page.text || (!page.error ? t('Текст не найден') : '')].filter(Boolean).join('\n') +
             (page.preview_truncated ? t('\nПоказан сокращённый фрагмент.') : '')
         ).join('\n\n');
         if (job.truncated) state.text += t(' Достигнут лимит текста.');
@@ -199,6 +201,7 @@ export function createOcrSettings({runtime, chooseFile, onBack, accentColor = nu
             const value = await runtime.request('POST', '/v1/ocr/ask', {source_id: sourceId, text}, 130000);
             if (disposed || job?.source_id !== sourceId) return;
             answer.text = t`${value.answer}\n\nИсточник: ${value.source_name}${value.source_truncated ? t('\nОтвет основан на неполном тексте документа.') : ''}${value.answer_truncated ? t('\nОтвет сокращён.') : ''}`;
+            answer.text += sourceEvidenceText(value);
             state.text = t('Ответ готов.');
         });
     });

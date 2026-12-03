@@ -6,7 +6,9 @@ import io
 import json
 import sqlite3
 import sys
-from threading import RLock
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from threading import Event, RLock
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
@@ -46,6 +48,9 @@ class Credentials:
     def put(self, account, key):
         self.values[account] = key
         return self.storage
+
+    def delete(self, account):
+        self.values.pop(account, None)
 
 
 class LocalUnavailable:
@@ -158,7 +163,9 @@ def test_select_with_lost_session_key_has_actionable_error(env):
     _, identity = enable(env)
     env.switch.model = "local-model"
     env.api._session_key = None
-    response = env.router.dispatch("POST", "/v1/workspace/model/select", {"name": identity})
+    response = env.router.dispatch(
+        "POST", "/v1/workspace/model/select", {"name": identity}
+    )
     assert response.status == 400
     assert "api_key_required" in repr(response.payload)
     assert env.switch.model == "local-model"
@@ -199,9 +206,7 @@ def test_connect_error_is_redacted_and_preserves_old_settings(env):
     assert "api_authentication_failed" in repr(response.payload)
     assert "secret-two" not in repr(response.payload)
     assert env.api.settings({}) == before
-    assert (
-        env.credentials.get(env.api.account("https://example.test/v1")) == "secret-one"
-    )
+    assert env.credentials.get(env.api.config["credential_account"]) == "secret-one"
     assert b"secret-two" not in (env.root / "api.sqlite").read_bytes()
 
 
@@ -477,7 +482,7 @@ def test_selected_provider_across_semantic_and_web_source_flow(env):
     assert env.switch.compile(request)["operations"][0]["kind"] == "plan_open_url"
     reader = SimpleNamespace(
         read=lambda url: WebReadResult(
-            url, url, "Fixture", "The answer is 42.", False, False, ()
+            url, url, "Fixture", "Routine service note. " * 500 + "The answer is 42.", False, False, ()
         )
     )
     web = WebReadingController(
@@ -491,6 +496,7 @@ def test_selected_provider_across_semantic_and_web_source_flow(env):
         transport_context=transport,
     )
     assert "42" in answer["answer"] and answer["source_url"] == "https://example.org/"
+    assert any(item["start"] > 6000 for item in answer["evidence"])
     calls = [call for call in env.wire.calls if call[0].endswith("/chat/completions")]
     assert all(call[2]["model"] == "model-000" for call in calls)
     assert env.switch.model == identity
@@ -502,3 +508,201 @@ def test_selected_provider_across_semantic_and_web_source_flow(env):
             {"source_id": source["source_id"], "text": "Repeat?"},
             transport_context=transport,
         )
+
+
+@pytest.mark.parametrize("storage", ["session", "system"])
+@pytest.mark.parametrize(
+    "operation", ["settings", "one_model", "all_models", "same_url", "new_url"]
+)
+def test_sqlite_commit_failure_preserves_active_settings_and_key(
+    env, storage, operation
+):
+    env.credentials.storage = storage
+    _, identity = enable(env)
+    before = deepcopy(env.api.config)
+    before_snapshot = env.api.settings({})
+    before_credentials = dict(env.credentials.values)
+    real_connect = sqlite3.connect
+
+    class FailedCommit:
+        def __init__(self, *args, **kwargs):
+            self.db = real_connect(*args, **kwargs)
+
+        def __enter__(self):
+            return self.db.__enter__()
+
+        def __exit__(self, *_):
+            # Exercise the failure after INSERT, before a successful COMMIT.
+            self.db.rollback()
+            self.db.close()
+            raise sqlite3.OperationalError("test commit failure")
+
+    requests = {
+        "settings": ("/v1/api/settings", {"enabled": False}),
+        "one_model": ("/v1/api/models", {"name": "model-000", "enabled": False}),
+        "all_models": ("/v1/api/models", {"all": True, "enabled": False}),
+        "same_url": (
+            "/v1/api/connect",
+            {"base_url": "https://example.test/v1", "api_key": "replacement-secret"},
+        ),
+        "new_url": (
+            "/v1/api/connect",
+            {"base_url": "https://other.test/v1", "api_key": "replacement-secret"},
+        ),
+    }
+    path, payload = requests[operation]
+    with patch("ai_native_linux.api_models.sqlite3.connect", side_effect=FailedCommit):
+        response = env.router.dispatch("POST", path, payload)
+    assert response.status == 503
+    assert "api_settings_save_failed" in repr(response.payload)
+    assert "replacement-secret" not in repr(response.payload)
+    assert env.api.config == before
+    assert env.api.settings({}) == before_snapshot
+    assert env.credentials.values == before_credentials
+    with real_connect(env.root / "api.sqlite") as db:
+        assert (
+            json.loads(db.execute("SELECT config FROM api_connection").fetchone()[0])
+            == before
+        )
+    restarted = ApiModels(
+        env.root / "api.sqlite",
+        env.workspace,
+        credentials=env.credentials,
+        factory=env.factory,
+    )
+    assert restarted.config == before
+    env.wire.answers.append(message("unchanged connection"))
+    assert (
+        env.switch.respond_chat(ModelRequest("hello", "en", {}, {}, ""))
+        == "unchanged connection"
+    )
+    assert env.wire.calls[-1][1] == "Bearer secret-one"
+    assert env.switch.model == identity
+    # A failed connection must also release its single-flight slot.
+    env.api.connect({"base_url": "https://example.test/v1", "api_key": ""})
+
+
+def slow_catalog(env):
+    entered, release = Event(), Event()
+
+    def transport(request, timeout):
+        if request.full_url.endswith("/models"):
+            entered.set()
+            assert release.wait(10), "test did not release catalog request"
+        return env.wire(request, timeout)
+
+    env.api.factory = lambda **kwargs: OpenAICompatibleModelProvider(
+        **kwargs, transport=transport
+    )
+    return entered, release
+
+
+def test_slow_catalog_keeps_reads_and_model_sessions_available(env):
+    enable(env)
+    before = env.api.settings({})
+    entered, release = slow_catalog(env)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        connection = pool.submit(
+            env.api.connect,
+            {"base_url": "https://example.test/v1", "api_key": "new-key"},
+        )
+        try:
+            assert entered.wait(2)
+
+            def use_current_model():
+                assert env.api.settings({}) == before
+                assert env.api.models({})["total"] == 121
+                assert env.selection.catalog()["models"]
+                with env.workspace.model_session():
+                    env.wire.answers.append(message("old connection still works"))
+                    return env.switch.respond_chat(
+                        ModelRequest("hello", "en", {}, {}, "")
+                    )
+
+            assert (
+                pool.submit(use_current_model).result(timeout=2)
+                == "old connection still works"
+            )
+            assert env.wire.calls[-1][1] == "Bearer secret-one"
+            concurrent = pool.submit(
+                env.api.connect,
+                {"base_url": "https://other.test/v1", "api_key": "other-key"},
+            )
+            with pytest.raises(ApiModelsError, match="api_connection_busy"):
+                concurrent.result(timeout=2)
+        finally:
+            release.set()
+        assert connection.result(timeout=2)["base_url"] == before["base_url"]
+    env.wire.answers.append(message("new connection works"))
+    assert (
+        env.switch.respond_chat(ModelRequest("hello", "en", {}, {}, ""))
+        == "new connection works"
+    )
+    assert env.wire.calls[-1][1] == "Bearer new-key"
+
+
+@pytest.mark.parametrize("change", ["toggle", "one_model", "all_models", "active_task"])
+def test_slow_catalog_cannot_overwrite_new_settings_or_an_active_task(env, change):
+    enable(env)
+    old_credentials = dict(env.credentials.values)
+    entered, release = slow_catalog(env)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        connection = pool.submit(
+            env.api.connect,
+            {"base_url": "https://other.test/v1", "api_key": "discarded-key"},
+        )
+        try:
+            assert entered.wait(2)
+
+            def intervene():
+                if change == "toggle":
+                    return env.api.settings({"enabled": False})
+                if change == "one_model":
+                    return env.api.models({"name": "model-001", "enabled": True})
+                if change == "all_models":
+                    return env.api.models({"all": True, "enabled": True})
+                env.workspace.store = SimpleNamespace(list_runs=lambda **_: [object()])
+
+            pool.submit(intervene).result(timeout=2)
+            confirmed = deepcopy(env.api.config)
+        finally:
+            release.set()
+        expected = WorkspaceBusyError if change == "active_task" else ApiModelsError
+        with pytest.raises(expected) as error:
+            connection.result(timeout=2)
+        if change != "active_task":
+            assert error.value.code == "api_settings_changed"
+    assert env.api.config == confirmed
+    assert env.credentials.values == old_credentials
+
+
+def test_legacy_url_key_migrates_to_a_versioned_credential_reference(env):
+    enable(env)
+    legacy = {
+        key: value
+        for key, value in env.api.config.items()
+        if key != "credential_account"
+    }
+    legacy["credential_storage"] = "system"
+    legacy_account = env.api.account(legacy["base_url"])
+    env.credentials.storage = "system"
+    env.credentials.put(legacy_account, "legacy-key")
+    with sqlite3.connect(env.root / "api.sqlite") as db:
+        db.execute("UPDATE api_connection SET config=?", (json.dumps(legacy),))
+    restored = ApiModels(
+        env.root / "api.sqlite",
+        env.workspace,
+        credentials=env.credentials,
+        factory=env.factory,
+    )
+    restored.connect({"base_url": legacy["base_url"], "api_key": ""})
+    assert restored.config["credential_account"] != legacy_account
+    assert legacy_account not in env.credentials.values
+    env.wire.answers.append(message("legacy key migrated"))
+    assert (
+        restored.resolve(restored.identity("model-000")).respond_chat(
+            ModelRequest("hello", "en", {}, {}, "")
+        )
+        == "legacy key migrated"
+    )
+    assert env.wire.calls[-1][1] == "Bearer legacy-key"

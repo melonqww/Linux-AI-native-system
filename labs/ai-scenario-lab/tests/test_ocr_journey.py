@@ -475,7 +475,8 @@ def test_router_blocks_insecure_transport_and_runs_ocr_journey(tmp_path):
 
 
 @pytest.mark.skipif(not os.environ.get("AI_NATIVE_OCR_LIVE_MODEL"), reason="opt-in live OCR and selected local model")
-def test_live_model_answers_from_real_ocr_through_router(tmp_path):
+@pytest.mark.parametrize("document_name", ["english.png", "mixed-page.pdf"])
+def test_live_model_answers_from_real_ocr_through_router(tmp_path, document_name):
     selected = tmp_path / "selected"
     docs = make_fixtures(selected)
     engine = OcrEngine()
@@ -489,7 +490,7 @@ def test_live_model_answers_from_real_ocr_through_router(tmp_path):
     try:
         router = RuntimeRouter(QueryRuntimeApplication(None, ocr_controller=controller))
         assert router.dispatch("POST", "/v1/ocr/settings", {"enabled": True}).status == 200
-        receipt = router.dispatch("POST", "/v1/ocr/prepare", {"path": str(docs["english.png"])})
+        receipt = router.dispatch("POST", "/v1/ocr/prepare", {"path": str(docs[document_name])})
         assert receipt.status == 200
         job = router.dispatch("POST", "/v1/ocr/start", {"receipt_id": receipt.payload["receipt_id"]})
         assert job.status == 200
@@ -504,6 +505,6 @@ def test_live_model_answers_from_real_ocr_through_router(tmp_path):
         assert "17:30" in response.payload["answer"]
         assert "12" in response.payload["answer"]
         assert response.payload["source_id"] == result["source_id"]
-        assert response.payload["source_name"] == "english.png"
+        assert response.payload["source_name"] == document_name
     finally:
         controller.close()

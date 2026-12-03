@@ -15,8 +15,8 @@ class Actor {
 }
 const St = {BoxLayout: Actor, Button: Actor, Label: Actor, Entry: Actor};
 const source = fs.readFileSync('apps/desktop-panel/gnome-extension/web-settings.js', 'utf8')
-    .replace("import St from 'gi://St';", '').replace("import {t} from './i18n.js';", '').replace('export function createWebSettings', 'function createWebSettings') + '\nthis.createWebSettings = createWebSettings;';
-const context = {St, t: require('./load-i18n.cjs').t}; vm.runInNewContext(source, context);
+    .replace("import St from 'gi://St';", '').replace("import {t} from './i18n.js';", '').replace("import {sourceEvidenceText} from './source-evidence.js';", '').replace('export function createWebSettings', 'function createWebSettings') + '\nthis.createWebSettings = createWebSettings;';
+const context = {St, t: require('./load-i18n.cjs').t, sourceEvidenceText: require('./load-i18n.cjs').sourceEvidenceText}; vm.runInNewContext(source, context);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 (async () => {
     let enabled = false; let calls = []; let fail = false; let deferRead = false; let resolveRead;

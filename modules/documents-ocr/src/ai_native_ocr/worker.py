@@ -1,4 +1,5 @@
 """Disposable subprocess for untrusted document parsers and local executables."""
+
 from __future__ import annotations
 
 import json
@@ -12,6 +13,8 @@ import time
 import warnings
 from pathlib import Path
 
+from .text_merge import merge_native_ocr
+
 
 class Failure(Exception):
     pass
@@ -20,7 +23,9 @@ class Failure(Exception):
 def run(args, max_output=4 * 1024 * 1024):
     try:
         with tempfile.TemporaryFile() as output:
-            proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL)
+            proc = subprocess.Popen(
+                args, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL
+            )
             while proc.poll() is None:
                 if output.tell() > max_output:
                     proc.kill()
@@ -40,7 +45,10 @@ def process(cfg):
     if os.name != "nt":
         try:
             import resource
-            resource.setrlimit(resource.RLIMIT_AS, (1024 * 1024 * 1024, 1024 * 1024 * 1024))
+
+            resource.setrlimit(
+                resource.RLIMIT_AS, (1024 * 1024 * 1024, 1024 * 1024 * 1024)
+            )
         except (ImportError, OSError, ValueError):
             pass
     from PIL import Image, ImageOps
@@ -67,7 +75,11 @@ def process(cfg):
         raise Failure("unsupported_type")
 
     tess = cfg["tesseract"]
-    tessdata_args = (["--tessdata-dir", cfg["tessdata_dir"]] if cfg["tessdata_dir"] is not None else [])
+    tessdata_args = (
+        ["--tessdata-dir", cfg["tessdata_dir"]]
+        if cfg["tessdata_dir"] is not None
+        else []
+    )
     lang_error = None
     available = set()
     selected_languages = cfg["languages"]
@@ -79,15 +91,26 @@ def process(cfg):
         if p.returncode:
             lang_error = "engine_unavailable"
         else:
-            available = {line.strip() for line in p.stdout.decode("utf-8", "replace").splitlines()[1:]}
+            available = {
+                line.strip()
+                for line in p.stdout.decode("utf-8", "replace").splitlines()[1:]
+            }
             if selected_languages is None:
-                selected_languages = [lang for lang in ("eng", "rus") if lang in available]
-                missing_languages = tuple(lang for lang in ("eng", "rus") if lang not in available)
-            if not selected_languages or not set(selected_languages).issubset(available):
+                selected_languages = [
+                    lang for lang in ("eng", "rus") if lang in available
+                ]
+                missing_languages = tuple(
+                    lang for lang in ("eng", "rus") if lang not in available
+                )
+            if not selected_languages or not set(selected_languages).issubset(
+                available
+            ):
                 lang_error = "language_unavailable"
     pages = []
-    limitations = ["OCR may miss text, formulas, tables, images or handwriting.",
-                   "PDF pages with native text are not additionally OCRed; image-only content on those pages may be omitted."]
+    limitations = [
+        "OCR may miss text, formulas, tables, images or handwriting.",
+        "Image text supplements native PDF text; duplicate removal is conservative and layout may not be preserved.",
+    ]
     truncated = False
     remaining = limits["max_chars"]
 
@@ -109,30 +132,87 @@ def process(cfg):
                 target = Path(cfg["work"]) / "prepared.png"
                 im.convert("RGB").save(target)
             if lang_error:
-                add(number, "ocr", error=lang_error)
-                return
+                return "", lang_error
             # OSD is best effort: sparse text often cannot be oriented reliably.
             if "osd" in available:
-                osd = run([tess, str(target), "stdout", "--psm", "0", "-l", "osd", *tessdata_args])
-                match = re.search(rb"Rotate:\s*(90|180|270)\b", osd.stdout) if osd.returncode == 0 else None
+                osd = run(
+                    [
+                        tess,
+                        str(target),
+                        "stdout",
+                        "--psm",
+                        "0",
+                        "-l",
+                        "osd",
+                        *tessdata_args,
+                    ]
+                )
+                match = (
+                    re.search(rb"Rotate:\s*(90|180|270)\b", osd.stdout)
+                    if osd.returncode == 0
+                    else None
+                )
                 if match:
                     with Image.open(target) as im:
                         rotated = im.rotate(-int(match.group(1)), expand=True)
                         rotated.save(target)
-            p = run([tess, str(target), "stdout", "-l", "+".join(selected_languages), *tessdata_args])
+            p = run(
+                [
+                    tess,
+                    str(target),
+                    "stdout",
+                    "-l",
+                    "+".join(selected_languages),
+                    *tessdata_args,
+                ]
+            )
             if p.returncode:
-                add(number, "ocr", error="ocr_failed")
-            else:
-                add(number, "ocr", p.stdout.decode("utf-8", "replace").strip())
+                return "", "ocr_failed"
+            return p.stdout.decode("utf-8", "replace").strip(), None
         except Failure as e:
-            add(number, "ocr", error=str(e))
+            return "", str(e)
         except (Image.DecompressionBombWarning, Image.DecompressionBombError):
-            add(number, "ocr", error="too_many_pixels")
+            return "", "too_many_pixels"
         except Exception:  # noqa: BLE001 - third-party decoder failures become page errors
-            add(number, "ocr", error="invalid_image")
+            return "", "invalid_image"
+
+    def pdf_page_ocr(page, number):
+        if lang_error:
+            return "", lang_error
+        if not cfg["pdftoppm"]:
+            return "", "renderer_unavailable"
+        try:
+            box = page.mediabox
+            width = math.ceil(abs(float(box.width)) * 150 / 72)
+            height = math.ceil(abs(float(box.height)) * 150 / 72)
+            if width <= 0 or height <= 0 or width * height > limits["max_pixels"]:
+                return "", "too_many_pixels"
+            output = Path(cfg["work"]) / "page"
+            max_side = max(1, min(max(width, height), math.isqrt(limits["max_pixels"])))
+            rendered = run(
+                [
+                    cfg["pdftoppm"],
+                    "-f",
+                    str(number),
+                    "-l",
+                    str(number),
+                    "-scale-to",
+                    str(max_side),
+                    "-png",
+                    "-singlefile",
+                    str(path),
+                    str(output),
+                ]
+            )
+            if rendered.returncode:
+                return "", "render_failed"
+            return image_ocr(output.with_suffix(".png"), number)
+        except Exception:  # noqa: BLE001 - malformed page dimensions are isolated
+            return "", "render_failed"
 
     if media != "application/pdf":
-        image_ocr(path, 1)
+        text, error = image_ocr(path, 1)
+        add(1, "ocr", text, error)
         count = 1
     else:
         try:
@@ -155,40 +235,46 @@ def process(cfg):
                 add(number, "native", error="page_extraction_failed")
                 continue
             if native:
-                add(number, "native", native)
-                continue
-            if lang_error:
-                add(number, "ocr", error=lang_error)
-                continue
-            if not cfg["pdftoppm"]:
-                add(number, "ocr", error="renderer_unavailable")
-                continue
-            try:
-                box = page.mediabox
-                width = math.ceil(abs(float(box.width)) * 150 / 72)
-                height = math.ceil(abs(float(box.height)) * 150 / 72)
-                if width <= 0 or height <= 0 or width * height > limits["max_pixels"]:
-                    add(number, "ocr", error="too_many_pixels")
+                try:
+                    has_images = bool(page.images)
+                except Exception:  # noqa: BLE001 - retain readable native text
+                    add(number, "native", native, "page_inspection_failed")
                     continue
-                output = Path(cfg["work"]) / "page"
-                # Bound renderer output itself, including PDF UserUnit or other
-                # geometry effects that a simple MediaBox calculation misses.
-                max_side = max(1, min(max(width, height), math.isqrt(limits["max_pixels"])))
-                p = run([cfg["pdftoppm"], "-f", str(number), "-l", str(number), "-scale-to", str(max_side),
-                         "-png", "-singlefile", str(path), str(output)])
-                if p.returncode:
-                    add(number, "ocr", error="render_failed")
-                else:
-                    image_ocr(output.with_suffix(".png"), number)
-            except Exception:  # noqa: BLE001 - malformed page dimensions are isolated
-                add(number, "ocr", error="render_failed")
-    degraded = bool(missing_languages and any(page["method"] == "ocr" for page in pages))
+                if not has_images:
+                    add(number, "native", native)
+                    continue
+                if len(native) >= remaining:
+                    truncated = True
+                    add(number, "mixed", native)
+                    continue
+            recognized, error = pdf_page_ocr(page, number)
+            if len(recognized) > limits["max_chars"]:
+                recognized = recognized[: limits["max_chars"]]
+                truncated = True
+            add(
+                number,
+                "mixed" if native else "ocr",
+                merge_native_ocr(native, recognized) if native else recognized,
+                error,
+            )
+    degraded = bool(
+        missing_languages and any(page["method"] in {"ocr", "mixed"} for page in pages)
+    )
     if degraded:
-        limitations.append("OCR language data unavailable: " + ", ".join(missing_languages) +
-                           "; text in those languages may be missed or misrecognized.")
-    return {"source_name": cfg["source_name"], "media_type": media, "page_count": count,
-            "pages": pages, "partial": degraded or truncated or any(p["error"] for p in pages),
-            "truncated": truncated, "limitations": limitations}
+        limitations.append(
+            "OCR language data unavailable: "
+            + ", ".join(missing_languages)
+            + "; text in those languages may be missed or misrecognized."
+        )
+    return {
+        "source_name": cfg["source_name"],
+        "media_type": media,
+        "page_count": count,
+        "pages": pages,
+        "partial": degraded or truncated or any(p["error"] for p in pages),
+        "truncated": truncated,
+        "limitations": limitations,
+    }
 
 
 def main():
@@ -206,7 +292,9 @@ def main():
         result = {"error": str(e)}
     except Exception:  # noqa: BLE001 - worker boundary must not leak document contents
         result = {"error": "worker_failed"}
-    (config_path.parent / "output.json").write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    (config_path.parent / "output.json").write_text(
+        json.dumps(result, ensure_ascii=False), encoding="utf-8"
+    )
 
 
 if __name__ == "__main__":

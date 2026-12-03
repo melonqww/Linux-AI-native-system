@@ -129,6 +129,9 @@ export function createApiSettings({runtime, onBack}) {
             api_tls_verification_failed: t('Не удалось проверить сертификат сервиса. Проверьте системные сертификаты и адрес.'),
             api_request_rejected: t('Сервис отклонил совместимый запрос. Проверьте возможности выбранной модели.'),
             workspace_model_busy: t('Дождитесь завершения задачи или ответа модели.'),
+            api_connection_busy: t('Каталог моделей уже загружается. Дождитесь завершения.'),
+            api_settings_changed: t('Настройки изменились во время загрузки. Подключитесь снова.'),
+            api_settings_save_failed: t('Не удалось сохранить настройки. Изменения не применены.'),
         })[error?.code] ?? t('Подключение не удалось. Проверьте URL, ключ и доступность сервиса.');
     }
     function request(operation, payload, timeout = 30000) {

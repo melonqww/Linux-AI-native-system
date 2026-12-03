@@ -4,6 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import {t, registerLanguages, setLanguage, availableLanguages, currentLanguage} from '../i18n.js';
 import {activityLabel, runtimeErrorMessage} from '../panel-presenter.js';
+import {sourceEvidenceText} from '../source-evidence.js';
 
 const catalogs = ['ru', 'en'].map(code => JSON.parse(readFileSync(new URL(`../locales/${code}.json`, import.meta.url), 'utf8')));
 const reset = () => { registerLanguages(catalogs); setLanguage('ru'); };
@@ -44,6 +45,28 @@ test('new languages are discovered from data and incomplete translations fall ba
     assert.equal(t`Файл: ${'data'}`, 'Файл: data');
     setLanguage('missing');
     assert.equal(currentLanguage(), 'ru');
+    reset();
+});
+
+test('source references distinguish cited pages from model context and preserve excerpts', () => {
+    reset();
+    setLanguage('en');
+    const evidence = [
+        {id: 'S9', page: 12, start: 0, end: 20, excerpt: 'Русский текст {0}'},
+        {id: 'S10', page: 13, start: 0, end: 18, excerpt: 'Other source text'},
+    ];
+    const cited = sourceEvidenceText({evidence, citations: ['S9']});
+    assert.match(cited, /References in the answer:/);
+    assert.match(cited, /Page 12/);
+    assert.ok(cited.includes('Русский текст {0}'));
+    assert.ok(!cited.includes('Page 13'));
+    const context = sourceEvidenceText({evidence, citations: ['S999'], citation_warning: true});
+    assert.match(context, /Excerpts sent to the model:/);
+    assert.match(context, /Page 13/);
+    assert.match(context, /unavailable references/);
+    assert.equal(sourceEvidenceText({answer: 'old runtime'}), '');
+    const page = sourceEvidenceText({evidence: [{id: 'S3', page: null, start: 9000, end: 9200, excerpt: 'page text'}]});
+    assert.match(page, /Characters 9000–9200/);
     reset();
 });
 

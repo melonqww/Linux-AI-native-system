@@ -22,8 +22,8 @@ const GLib = {PRIORITY_DEFAULT: 0, SOURCE_REMOVE: false,
 const Pango = {WrapMode: {WORD_CHAR: 1}};
 const source = fs.readFileSync('apps/desktop-panel/gnome-extension/ocr-settings.js', 'utf8')
     .replace(/import .* from 'gi:\/\/.*';/g, '')
-    .replace("import {t} from './i18n.js';", '').replace('export function createOcrSettings', 'function createOcrSettings') + '\nthis.createOcrSettings = createOcrSettings;';
-const context = {St, GLib, Pango, t: require('./load-i18n.cjs').t}; vm.runInNewContext(source, context);
+    .replace("import {t} from './i18n.js';", '').replace("import {sourceEvidenceText} from './source-evidence.js';", '').replace('export function createOcrSettings', 'function createOcrSettings') + '\nthis.createOcrSettings = createOcrSettings;';
+const context = {St, GLib, Pango, t: require('./load-i18n.cjs').t, sourceEvidenceText: require('./load-i18n.cjs').sourceEvidenceText}; vm.runInNewContext(source, context);
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const fireTimer = async () => { const [id, callback] = timers.entries().next().value; timers.delete(id); callback(); await tick(); };
 
@@ -64,8 +64,12 @@ const fireTimer = async () => { const [id, callback] = timers.entries().next().v
     assert.equal(ask.reactive, true); assert.equal(timers.size, 0);
     question.text = 'How much?'; ask.click(); await tick();
     assert.equal(calls.filter(([r]) => r.endsWith('/ask'))[0][1].source_id, 'source');
-    resolveAsk({answer: '12 credits.', source_name: 'scan.png', source_truncated: true}); await tick();
+    resolveAsk({answer: '12 credits. [S9]', source_name: 'scan.png', source_truncated: true,
+        evidence: [{id: 'S9', page: 12, excerpt: 'The ticket costs 12 credits.'}], citations: ['S9']}); await tick();
     assert.match(answer.text, /12 credits/); assert.match(answer.text, /неполном/);
+    assert.match(answer.text, /Страница 12/);
+    current = {...current, state: 'partial', pages: [{number: 1, method: 'mixed', text: 'Native text retained.', error: 'engine_unavailable'}]};
+    refresh.click(); await tick(); assert.match(preview.text, /Native text retained/); assert.match(preview.text, /готовый текст \+ OCR/);
     fail = true; refresh.click(); await tick(); assert.match(state.text, /недоступен/);
     refresh.click(); await tick(); assert.equal(ask.reactive, true);
     fail = true; toggle.click(); await tick(); assert.equal(enabled, true); assert.equal(toggle.label, 'Выключить');

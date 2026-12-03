@@ -31,7 +31,22 @@ or macOS Keychain). Unavailable/locked keyrings fall back to session memory, wit
 an explicit notice in Settings. There is no plaintext fallback in SQLite or
 GSettings. After a session-key restart the connection remains configured but
 unavailable until the user re-enters the key. The SQLite file contains only URL,
-catalog, enabled IDs and the global enabled flag.
+catalog, enabled IDs, global enabled flag, storage mode and an opaque credential
+reference. Existing URL-based credential references remain readable on upgrade.
+
+Settings are published in memory only after SQLite commits. Reconnecting stages
+a new credential reference instead of overwriting the active key; a failed save
+retains the old configuration/key and attempts to remove the staged credential.
+Cleanup of obsolete vault entries is best effort; unreferenced entries are never
+selected by the runtime. `503 api_settings_save_failed` reports persistence failure.
+
+Catalog HTTP requests run outside both the Workspace and settings locks. The
+current connection remains usable while discovery runs. Only one discovery runs
+at a time (`409 api_connection_busy` for another). Before applying a response,
+the runtime checks Workspace readiness again and compares the configuration
+revision. Intervening settings changes cause `409 api_settings_changed`, so a late
+response cannot overwrite them. An active task/source session causes the existing
+`409 workspace_model_busy`. No key or catalog is published in either case.
 
 Enabled API models join installed Ollama completion models in
 [`/v1/workspace/models`](workspace-model-selection-v1.md). API identities include

@@ -1,4 +1,5 @@
 import {t} from './i18n.js';
+import {sourceEvidenceText} from './source-evidence.js';
 import St from 'gi://St';
 
 // The runtime owns persistence and policy; this view only displays confirmed state.
@@ -147,6 +148,7 @@ export function createWebSettings({runtime, onBack}) {
             }
             const partial = result.source_truncated || source.partial || source.truncated;
             answer.text = t`${result.answer}\n\nИсточник: ${result.source_url}${partial ? t('\nОтвет основан на неполном тексте страницы.') : ''}${result.answer_truncated ? t('\nОтвет сокращён до лимита отображения.') : ''}`;
+            answer.text += sourceEvidenceText(result);
             status.text = partial ? t('Ответ готов по неполному тексту страницы.') : t('Ответ готов.');
         });
     });

@@ -676,3 +676,10 @@ Live case требует уже установленную доступную м
 fake OCR/provider при отсутствии ресурса не применяется. Windows Job Object и
 Linux memory boundary проверяются отдельно; реальный GNOME/portal не эмулируется
 этими tests. Новый результат не относится к старому 117/117 Foundation.
+
+`tests/test_source_retrieval_journey.py` checks facts on page 20 of a generated
+PDF and beyond the first 6,000 characters of a stored web page through production
+controllers/routes. Default providers are deterministic fixtures. The opt-in
+`AI_NATIVE_OCR_LIVE_MODEL` case uses the installed model to answer from the last
+PDF page. OCR live journeys include a PDF with native text and image text on the
+same page; real OCR engine tests separately verify conservative duplicate removal.

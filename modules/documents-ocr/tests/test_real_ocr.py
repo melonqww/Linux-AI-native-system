@@ -25,7 +25,9 @@ def engine():
     status = result.status()
     assert status.tesseract_available, "opt-in OCR requires Tesseract on PATH"
     assert status.pdftoppm_available, "opt-in OCR requires pdftoppm on PATH"
-    assert {"eng", "rus"}.issubset(set(status.languages)), "install eng and rus traineddata"
+    assert {"eng", "rus"}.issubset(set(status.languages)), (
+        "install eng and rus traineddata"
+    )
     return result
 
 
@@ -62,15 +64,22 @@ def test_real_bilingual_image_uses_automatic_languages(engine, documents):
     assert not result.partial
 
 
-@pytest.mark.parametrize("installed,document,expected,missing", [
-    ("eng", "english.png", "17:30", "rus"),
-    ("rus", "russian.png", "билет", "eng"),
-])
-def test_automatic_language_degrades_with_missing_pack(documents, tmp_path, installed, document, expected, missing):
+@pytest.mark.parametrize(
+    "installed,document,expected,missing",
+    [
+        ("eng", "english.png", "17:30", "rus"),
+        ("rus", "russian.png", "билет", "eng"),
+    ],
+)
+def test_automatic_language_degrades_with_missing_pack(
+    documents, tmp_path, installed, document, expected, missing
+):
     data_path = Path(os.environ["TESSDATA_PREFIX"])
     limited = tmp_path / "limited-tessdata"
     limited.mkdir()
-    shutil.copyfile(data_path / (installed + ".traineddata"), limited / (installed + ".traineddata"))
+    shutil.copyfile(
+        data_path / (installed + ".traineddata"), limited / (installed + ".traineddata")
+    )
     engine = OcrEngine(tessdata_dir=limited)
     result = engine.extract(documents[document], source_name=document)
     assert expected in result.pages[0].text.lower()
@@ -80,10 +89,14 @@ def test_automatic_language_degrades_with_missing_pack(documents, tmp_path, inst
     assert not native.partial
 
 
-def test_automatic_language_without_either_pack_reports_unavailable(documents, tmp_path):
+def test_automatic_language_without_either_pack_reports_unavailable(
+    documents, tmp_path
+):
     empty = tmp_path / "empty"
     empty.mkdir()
-    result = OcrEngine(tessdata_dir=empty).extract(documents["english.png"], source_name="english.png")
+    result = OcrEngine(tessdata_dir=empty).extract(
+        documents["english.png"], source_name="english.png"
+    )
     assert result.partial
     assert result.pages[0].error == "language_unavailable"
     assert not result.pages[0].text
@@ -98,7 +111,10 @@ def test_real_native_scanned_and_mixed_pdf(engine, documents):
     assert "17:30" in scan.pages[0].text
     mixed = engine.extract(documents["mixed.pdf"], source_name="mixed.pdf")
     assert mixed.page_count == 2
-    assert [(page.number, page.method) for page in mixed.pages] == [(1, "native"), (2, "ocr")]
+    assert [(page.number, page.method) for page in mixed.pages] == [
+        (1, "native"),
+        (2, "ocr"),
+    ]
     assert "42 telescopes" in mixed.pages[0].text
     assert "17:30" in mixed.pages[1].text
 
@@ -114,19 +130,47 @@ def test_real_blank_page_does_not_invent_content(engine, documents):
     assert not result.pages[0].text.strip()
 
 
-def test_missing_installed_language_is_explicit(engine, documents, tmp_path, monkeypatch):
+def test_same_page_native_text_and_image_ocr_are_merged(engine, documents):
+    original = documents["mixed-page.pdf"].read_bytes()
+    result = engine.extract(documents["mixed-page.pdf"], source_name="mixed-page.pdf")
+    assert result.page_count == 1
+    assert result.pages[0].method == "mixed"
+    assert result.pages[0].text.casefold().count("42 telescopes") == 1
+    assert "12" in result.pages[0].text
+    assert "17:30" in result.pages[0].text
+    assert not result.partial
+    assert documents["mixed-page.pdf"].read_bytes() == original
+
+
+def test_mixed_page_retains_native_text_without_pdf_renderer(documents):
+    result = OcrEngine(pdftoppm="ai-native-no-such-renderer").extract(
+        documents["mixed-page.pdf"], source_name="mixed-page.pdf"
+    )
+    assert result.partial
+    assert result.pages[0].method == "mixed"
+    assert "42 telescopes" in result.pages[0].text
+    assert result.pages[0].error == "renderer_unavailable"
+
+
+def test_missing_installed_language_is_explicit(
+    engine, documents, tmp_path, monkeypatch
+):
     data_path = Path(os.environ["TESSDATA_PREFIX"])
     limited = tmp_path / "limited-tessdata"
     limited.mkdir()
     shutil.copyfile(data_path / "eng.traineddata", limited / "eng.traineddata")
     monkeypatch.setenv("TESSDATA_PREFIX", str(limited))
-    result = engine.extract(documents["russian.png"], source_name="russian.png", languages=("rus",))
+    result = engine.extract(
+        documents["russian.png"], source_name="russian.png", languages=("rus",)
+    )
     assert result.partial
     assert result.pages[0].error == "language_unavailable"
     assert result.pages[0].text == ""
 
 
-def test_explicit_tessdata_directory_overrides_environment(documents, tmp_path, monkeypatch):
+def test_explicit_tessdata_directory_overrides_environment(
+    documents, tmp_path, monkeypatch
+):
     data_path = Path(os.environ["TESSDATA_PREFIX"])
     empty = tmp_path / "empty"
     empty.mkdir()

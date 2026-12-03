@@ -474,7 +474,6 @@
     "Включить": "Enable",
     "Выбрать изображение или PDF": "Choose image or PDF",
     "Отменить распознавание": "Cancel recognition",
-    "На страницах PDF с готовым текстом используется этот текст. Изображения на таких страницах могут быть пропущены. OCR не гарантирует понимание таблиц, формул и фотографий.": "Existing text is used on PDF pages that contain it. Images on those pages may be skipped. OCR does not guarantee understanding of tables, formulas or photographs.",
     "Вопрос по документу": "Document question",
     "Спросить модель": "Ask model",
     "Обновить состояние": "Refresh status",
@@ -597,6 +596,17 @@
     "JVM IDE от JetBrains.": "JVM IDE by JetBrains.",
     "Офисный пакет LibreOffice.": "LibreOffice office suite.",
     "Почтовый клиент Thunderbird.": "Thunderbird email client.",
-    "Настольный клиент менеджера паролей Bitwarden.": "Bitwarden desktop password manager."
+    "Настольный клиент менеджера паролей Bitwarden.": "Bitwarden desktop password manager.",
+    "Каталог моделей уже загружается. Дождитесь завершения.": "The model catalog is already loading. Wait for it to finish.",
+    "Настройки изменились во время загрузки. Подключитесь снова.": "Settings changed while loading. Connect again.",
+    "Не удалось сохранить настройки. Изменения не применены.": "Could not save settings. Changes were not applied.",
+    "Ссылки в ответе:": "References in the answer:",
+    "Фрагменты, переданные модели:": "Excerpts sent to the model:",
+    "Страница {0}": "Page {0}",
+    "Символы {0}–{1}": "Characters {0}–{1}",
+    "\nМодель указала недоступные ссылки. Проверьте фрагменты источника.": "\nThe model used unavailable references. Check the source excerpts.",
+    " · готовый текст + OCR": " · existing text + OCR",
+    "Не удалось проверить изображения страницы. Готовый текст сохранён.": "Could not inspect page images. Existing text was preserved.",
+    "Готовый текст PDF дополняется распознанным текстом изображений на странице. OCR может пропускать текст и не гарантирует понимание таблиц, формул и фотографий.": "Existing PDF text is supplemented with recognized text from images on the page. OCR may miss text and does not guarantee understanding of tables, formulas or photographs."
   }
 }

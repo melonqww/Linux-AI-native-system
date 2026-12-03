@@ -3,7 +3,7 @@
   "name": "AI-native Linux",
   "description": "Native AI workspace for GNOME Shell.",
   "settings-schema": "org.gnome.shell.extensions.ai-native-linux",
-  "version": 16,
+  "version": 18,
   "shell-version": [
     "46",
     "47",

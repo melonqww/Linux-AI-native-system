@@ -56,7 +56,7 @@ Read-only actions can proceed without the approval step. Changing actions requir
 | System services | Read-only [system monitoring](modules/system-monitor/README.md), bounded update checks, and on-demand module workers. |
 | Security Center | Local file scans, findings, Ubuntu posture checks, and reversible quarantine with separate approval. See its [module overview](modules/security-center/README.md). |
 | Accountability | [Permission Gateway](services/permission-gateway/README.md), server-owned execution plans, containment checks, and a persistent [Task Ledger](services/task-ledger/README.md). |
-| OCR documents | An opt-in [local document reader](Architecture/api/document-ocr-v1.md) extracts page-aware text from PNG/JPEG and scanned/mixed PDFs, then answers questions through the selected text model. Native PDF text is preserved. |
+| OCR documents | An opt-in [local document reader](Architecture/api/document-ocr-v1.md) extracts PNG/JPEG and PDF text, including images on native-text PDF pages. Questions use selected source excerpts with page references. |
 | Public pages | An opt-in reader in Settings fetches one explicit public HTML/plain-text page and answers questions through the selected text model with a source link. No login, forms or JavaScript execution. See the [contract](Architecture/api/web-reading-v1.md). |
 
 ## Safety boundaries

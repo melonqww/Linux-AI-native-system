@@ -22,7 +22,7 @@ class GnomeExtensionFilesTest(unittest.TestCase):
     def test_metadata_is_valid(self):
         metadata = json.loads((ROOT / "metadata.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["uuid"], "ai-native-linux@melonqww")
-        self.assertEqual(metadata["version"], 16)
+        self.assertEqual(metadata["version"], 18)
         self.assertIn("46", metadata["shell-version"])
 
     def test_runtime_files_exist(self):
@@ -48,7 +48,7 @@ class GnomeExtensionFilesTest(unittest.TestCase):
         self.assertIn('gnome-extensions list --enabled', script)
         self.assertIn('AI-native Linux: panel construction failed', script)
         self.assertIn("panel_files=(metadata.json extension.js runtime-client.js", script)
-        self.assertIn("panel-presenter.js web-settings.js ocr-settings.js api-settings.js i18n.js language-catalogs.js stylesheet.css)", script)
+        self.assertIn("panel-presenter.js web-settings.js ocr-settings.js api-settings.js i18n.js language-catalogs.js source-evidence.js stylesheet.css)", script)
         self.assertIn('glib-compile-schemas "${TARGET_DIR}/schemas"', script)
         self.assertIn("install-user-service.sh", script)
 

@@ -283,7 +283,7 @@ class WebReadingController:
             source = json.loads(row[0])
             revision = self._authorize(source["requested_url"], transport_context)
         try:
-            answer, excerpt_truncated = answer_source_question(
+            reply = answer_source_question(
                 self.workspace,
                 question,
                 f"{source['final_url']}\nTitle: {source['title']}",
@@ -307,14 +307,16 @@ class WebReadingController:
         response = {
             "schema_version": 1,
             "source_id": source_id,
-            "answer": answer,
+            "answer": reply.answer,
             "source_url": source["final_url"],
             "title": source["title"],
             "source_truncated": source["partial"]
             or source["truncated"]
-            or excerpt_truncated,
+            or reply.selection.limited,
             "answer_truncated": False,
+            **reply.metadata(),
         }
         if self._fit_wire_text(response, "answer"):
             response["answer_truncated"] = True
+            response.update(reply.metadata(response["answer"]))
         return response

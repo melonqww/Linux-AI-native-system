@@ -6,7 +6,8 @@ import hashlib
 import json
 import sqlite3
 from pathlib import Path
-from threading import RLock
+from threading import BoundedSemaphore, RLock
+from uuid import uuid4
 
 
 class ApiModelsError(RuntimeError):
@@ -54,6 +55,15 @@ class CredentialStore:
                 pass
         return "session"
 
+    def delete(self, account):
+        self.memory.pop(account, None)
+        if self.backend is not None:
+            try:
+                self.backend.delete_password("ai-native-linux.api", account)
+            except Exception:
+                # Unreferenced vault entries are never selected by the runtime.
+                pass
+
 
 class ModelProviderSwitch:
     """Keep compiler, router, chat and source readers on the same provider."""
@@ -97,6 +107,8 @@ class ApiModels:
         self.credentials = credentials or CredentialStore()
         self.factory = factory
         self.lock = RLock()
+        self._connection_slot = BoundedSemaphore(1)
+        self._revision = 0
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.path) as db:
             db.execute(
@@ -124,7 +136,21 @@ class ApiModels:
             # A failed vault write may leave an older credential behind. Never
             # resurrect it after a session-only key has replaced it.
             return self._session_key
-        return self.credentials.get(self.account(url))
+        return self.credentials.get(self._credential_account())
+
+    def _credential_account(self):
+        # Read existing installations that used a single URL-based vault entry.
+        return self.config.get(
+            "credential_account", self.account(self.config["base_url"])
+        )
+
+    def _discard_credential(self, account):
+        delete = getattr(self.credentials, "delete", None)
+        if delete is not None:
+            try:
+                delete(account)
+            except Exception:
+                pass
 
     @staticmethod
     def account(url):
@@ -144,12 +170,21 @@ class ApiModels:
             model=model,
         )
 
-    def _save(self):
-        with sqlite3.connect(self.path) as db:
-            db.execute(
-                "INSERT INTO api_connection VALUES(1,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config",
-                (json.dumps(self.config),),
-            )
+    def _save(self, candidate):
+        try:
+            with sqlite3.connect(self.path) as db:
+                db.execute(
+                    "INSERT INTO api_connection VALUES(1,?) ON CONFLICT(id) DO UPDATE SET config=excluded.config",
+                    (json.dumps(candidate),),
+                )
+        except sqlite3.Error:
+            raise ApiModelsError("api_settings_save_failed", 503) from None
+
+    def _publish(self, candidate):
+        # Caller holds self.lock. COMMIT must finish before readers see changes.
+        self._save(candidate)
+        self.config = candidate
+        self._revision += 1
 
     def _snapshot(self):
         return {
@@ -172,8 +207,7 @@ class ApiModels:
 
         def apply():
             with self.lock:
-                self.config["enabled"] = payload["enabled"]
-                self._save()
+                self._publish({**self.config, "enabled": payload["enabled"]})
                 return self._snapshot()
 
         return self.workspace.configure_model(apply)
@@ -195,41 +229,65 @@ class ApiModels:
         ):
             raise ApiModelsError("api_invalid_key")
 
-        def apply():
+        def prepare():
             with self.lock:
                 # Empty input reuses a key only for this exact normalized URL.
                 secret = key or self._key(url) or ""
                 if not secret:
                     raise ApiModelsError("api_key_required")
-                try:
-                    models = self._provider(url=url, key=secret).list_models()
-                except IntentProviderError as error:
-                    raise ApiModelsError(
-                        getattr(error, "code", "api_unavailable"), 502
-                    ) from None
-                names = sorted({m["id"] for m in models}, key=str.casefold)
+                return self._revision, secret
+
+        def apply(revision, secret, names):
+            with self.lock:
+                if self._revision != revision:
+                    raise ApiModelsError("api_settings_changed", 409)
                 old = self.config
-                storage = (
-                    self.credentials.put(self.account(url), secret)
-                    if secret
-                    else "session"
-                )
+                old_account = self._credential_account()
+                # Stage a new credential without overwriting the active key.
+                # SQLite publishes its reference only after the catalog is saved.
+                account = self.account(url) + ":" + uuid4().hex
+                try:
+                    storage = self.credentials.put(account, secret)
+                    candidate = {
+                        "enabled": old["enabled"],
+                        "base_url": url,
+                        "models": names,
+                        "enabled_models": [
+                            m for m in old["enabled_models"] if m in names
+                        ]
+                        if url == old["base_url"]
+                        else [],
+                        "credential_storage": storage,
+                        "catalog_loaded": True,
+                        "requires_key": True,
+                        "credential_account": account,
+                    }
+                    self._publish(candidate)
+                except Exception:
+                    self._discard_credential(account)
+                    raise
                 self._session_key = secret if storage == "session" else None
-                self.config = {
-                    "enabled": old["enabled"],
-                    "base_url": url,
-                    "models": names,
-                    "enabled_models": [m for m in old["enabled_models"] if m in names]
-                    if url == old["base_url"]
-                    else [],
-                    "credential_storage": storage,
-                    "catalog_loaded": True,
-                    "requires_key": bool(secret),
-                }
-                self._save()
+                if old["base_url"]:
+                    self._discard_credential(old_account)
                 return self._snapshot()
 
-        return self.workspace.configure_model(apply)
+        if not self._connection_slot.acquire(blocking=False):
+            raise ApiModelsError("api_connection_busy", 409)
+        try:
+            revision, secret = self.workspace.configure_model(prepare)
+            # The HTTP request owns neither the Workspace nor settings lock.
+            try:
+                models = self._provider(url=url, key=secret).list_models()
+            except IntentProviderError as error:
+                raise ApiModelsError(
+                    getattr(error, "code", "api_unavailable"), 502
+                ) from None
+            names = sorted({m["id"] for m in models}, key=str.casefold)
+            return self.workspace.configure_model(
+                lambda: apply(revision, secret, names)
+            )
+        finally:
+            self._connection_slot.release()
 
     def models(self, payload):
         if set(payload) - {"search", "offset", "name", "enabled", "all"}:
@@ -267,8 +325,7 @@ class ApiModels:
                             enabled.add(name)
                         else:
                             enabled.discard(name)
-                    self.config["enabled_models"] = sorted(enabled)
-                    self._save()
+                    self._publish({**self.config, "enabled_models": sorted(enabled)})
                 names = [
                     m
                     for m in self.config["models"]

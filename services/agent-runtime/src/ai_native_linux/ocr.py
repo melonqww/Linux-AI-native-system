@@ -603,14 +603,10 @@ class OcrController:
             if row is None:
                 raise OcrOperationError("ocr_source_unavailable", 404)
             result = json.loads(row[0])
-        text = "\n\n".join(
-            f"Page {page['number']} ({page['method']}):\n{page['text']}"
-            for page in result["pages"]
-            if page["text"].strip()
-        )
+        pages = [(page["number"], page["text"]) for page in result["pages"] if page["text"].strip()]
         try:
-            answer, shortened = answer_source_question(
-                self.workspace, question, result["source_name"], text
+            reply = answer_source_question(
+                self.workspace, question, result["source_name"], "", pages=pages
             )
         except SourceQuestionError as error:
             status = 502 if str(error) == "model_invalid_response" else 503
@@ -619,14 +615,15 @@ class OcrController:
             if self._gate(transport_context, str(uuid4())) != revision:
                 raise OcrOperationError("ocr_settings_changed")
         # Keep UTF-8 plus JSON escaping safely below the 64-KiB IPC frame.
-        wire_answer = answer.encode("utf-8")[:16000].decode("utf-8", errors="ignore")
+        wire_answer = reply.answer.encode("utf-8")[:16000].decode("utf-8", errors="ignore")
         return {
             "schema_version": 1,
             "source_id": payload["source_id"],
             "source_name": result["source_name"],
             "answer": wire_answer,
-            "source_truncated": shortened or result["partial"] or result["truncated"],
-            "answer_truncated": len(wire_answer) < len(answer),
+            "source_truncated": reply.selection.limited or result["partial"] or result["truncated"],
+            "answer_truncated": len(wire_answer) < len(reply.answer),
+            **reply.metadata(wire_answer),
         }
 
     def close(self):
