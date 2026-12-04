@@ -111,11 +111,13 @@ def _windows_job(proc):
 
 class OcrEngine:
     def __init__(self, *, tesseract: str = "tesseract", pdftoppm: str = "pdftoppm",
-                 tessdata_dir: str | Path | None = None, limits: OcrLimits | None = None):
+                 tessdata_dir: str | Path | None = None, limits: OcrLimits | None = None,
+                 allow_text: bool = False):
         self.tesseract = tesseract
         self.pdftoppm = pdftoppm
         self.tessdata_dir = str(Path(tessdata_dir).resolve()) if tessdata_dir is not None else None
         self.limits = limits or OcrLimits()
+        self.allow_text = allow_text
 
     def status(self) -> OcrStatus:
         tess, pdf = _binary(self.tesseract), _binary(self.pdftoppm)
@@ -157,7 +159,7 @@ class OcrEngine:
             config = {"path": str(path), "source_name": source_name, "languages": languages,
                       "tesseract": _binary(self.tesseract), "pdftoppm": _binary(self.pdftoppm),
                       "tessdata_dir": self.tessdata_dir,
-                      "limits": asdict(self.limits), "work": work}
+                      "limits": asdict(self.limits), "work": work, "allow_text": self.allow_text}
             (folder / "input.json").write_text(json.dumps(config), encoding="utf-8")
             env = os.environ.copy()
             package_root = str(Path(__file__).resolve().parent.parent)

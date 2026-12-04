@@ -1331,3 +1331,30 @@
 .ai-settings-entry:focus {
     border-color: rgba(255, 255, 255, 0.45);
 }
+
+.ai-attachment-tray { spacing: 9px; padding: 2px 4px 8px; }
+.ai-attachment-tile { width: 54px; height: 54px; border-radius: 10px; background-color: #414141; border: 1px solid rgba(255,255,255,0.15); }
+.ai-attachment-open { width: 54px; height: 54px; border-radius: 10px; color: #eeeeee; }
+.ai-attachment-open:hover, .ai-attachment-open:focus { background-color: #505050; }
+.ai-attachment-icon { icon-size: 24px; }
+.ai-attachment-remove { width: 22px; height: 22px; min-width: 22px; min-height: 22px; padding: 0; border-radius: 11px; background-color: #252525; color: #ffffff; font-size: 17px; text-align: center; }
+.ai-attachment-remove:hover, .ai-attachment-remove:focus { background-color: #666666; }
+.ai-attachment-details { spacing: 4px; padding-top: 4px; }
+.ai-attachment-name { color: #eeeeee; font-size: 11px; }
+.ai-attachment-state { color: #aaaaaa; font-size: 10px; }
+.ai-attach { width: 34px; height: 34px; padding: 0; border-radius: 17px; background-color: #454545; color: #eeeeee; font-size: 23px; text-align: center; }
+.ai-attach:hover, .ai-attach:focus { background-color: #555555; }
+.ai-attach:insensitive { color: #777777; }
+.ai-attachment-retry { color: #eeeeee; font-size: 10px; text-align: left; padding: 2px 0; }
+.ai-attachment-retry:hover, .ai-attachment-retry:focus { color: #ffffff; }
+.ai-active-document { spacing: 6px; padding: 1px 4px 7px; }
+.ai-active-document-toggle { background-color: #3b3b3b; border-radius: 10px; color: #ededed; padding: 6px 9px; font-size: 10px; text-align: left; }
+.ai-active-document-toggle:hover, .ai-active-document-toggle:focus { background-color: #505050; }
+.ai-active-document-clear { background-color: #3b3b3b; border-radius: 11px; color: #ededed; width: 24px; height: 24px; padding: 0; font-size: 16px; text-align: center; }
+.ai-active-document-clear:hover, .ai-active-document-clear:focus { background-color: #555555; }
+.ai-context-choices { spacing: 6px; }
+.ai-context-progress {
+    font-size: 11px;
+    color: #b8b8b8;
+    padding: 4px 12px 6px;
+}

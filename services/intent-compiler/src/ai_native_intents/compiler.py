@@ -17,6 +17,7 @@ from .contracts import (
 )
 from .planner import IntentPlanner
 from .provider import (
+    ContextWindowExceededError,
     IntentModelProvider,
     IntentProviderResponseError,
     IntentProviderUnavailableError,
@@ -51,6 +52,8 @@ class IntentCompiler:
             payload = self.provider.compile(
                 self.model_request(normalized, context=context)
             )
+        except ContextWindowExceededError:
+            raise
         except IntentProviderResponseError:
             return self._rejected(context)
         except IntentProviderUnavailableError:

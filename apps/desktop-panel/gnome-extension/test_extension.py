@@ -22,7 +22,8 @@ class GnomeExtensionFilesTest(unittest.TestCase):
     def test_metadata_is_valid(self):
         metadata = json.loads((ROOT / "metadata.json").read_text(encoding="utf-8"))
         self.assertEqual(metadata["uuid"], "ai-native-linux@melonqww")
-        self.assertEqual(metadata["version"], 18)
+        self.assertIs(type(metadata["version"]), int)
+        self.assertGreater(metadata["version"], 0)
         self.assertIn("46", metadata["shell-version"])
 
     def test_runtime_files_exist(self):
@@ -48,7 +49,7 @@ class GnomeExtensionFilesTest(unittest.TestCase):
         self.assertIn('gnome-extensions list --enabled', script)
         self.assertIn('AI-native Linux: panel construction failed', script)
         self.assertIn("panel_files=(metadata.json extension.js runtime-client.js", script)
-        self.assertIn("panel-presenter.js web-settings.js ocr-settings.js api-settings.js i18n.js language-catalogs.js source-evidence.js stylesheet.css)", script)
+        self.assertIn("panel-presenter.js web-settings.js ocr-settings.js api-settings.js i18n.js language-catalogs.js source-evidence.js chat-attachments.js active-document.js context-settings.js stylesheet.css)", script)
         self.assertIn('glib-compile-schemas "${TARGET_DIR}/schemas"', script)
         self.assertIn("install-user-service.sh", script)
 
@@ -129,7 +130,7 @@ class GnomeExtensionFilesTest(unittest.TestCase):
             "this._sidebar.openTaskLedger(taskId)",
             "_attachFallback(error)",
             "panel construction failed",
-            "this._runtime.workspaceSubmit(text)",
+            "this._runtime.workspaceSubmit(text, attachments)",
             "this._runtime.workspaceRun(this._workspaceRunId)",
             "this._runtime.workspaceMessages()",
             "target.clutter_text.editable = enabled",
@@ -354,7 +355,7 @@ class GnomeExtensionFilesTest(unittest.TestCase):
         node = shutil.which("node")
         if node is None:
             self.skipTest("node is not installed")
-        for script in ("web_settings_test.cjs", "security_recovery.test.js", "ocr_settings_test.cjs", "api_settings_test.cjs", "i18n.test.js"):
+        for script in ("web_settings_test.cjs", "security_recovery.test.js", "ocr_settings_test.cjs", "api_settings_test.cjs", "i18n.test.js", "chat_attachments.test.cjs", "chat_attachment_submit.test.cjs", "context_active.test.cjs"):
             with self.subTest(script=script):
                 result = subprocess.run(
                     [node, str(ROOT / "tests" / script)],

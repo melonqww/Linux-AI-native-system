@@ -74,14 +74,39 @@ class OllamaModelProvider(SemanticModelProvider):
         self.model = self._bounded_text(model, "model", maximum=200)
         if not 1 <= timeout_seconds <= 300:
             raise ValueError("timeout_seconds must be between 1 and 300")
-        if not 1_024 <= context_tokens <= 32_768:
-            raise ValueError("context_tokens must be between 1024 and 32768")
+        if not 1_024 <= context_tokens <= 65_536:
+            raise ValueError("context_tokens must be between 1024 and 65536")
         if not 128 <= max_output_tokens <= 4_096:
             raise ValueError("max_output_tokens must be between 128 and 4096")
         self.timeout_seconds = float(timeout_seconds)
         self.context_tokens = context_tokens
         self.max_output_tokens = max_output_tokens
         self.keep_alive = self._bounded_text(keep_alive, "keep_alive", maximum=32)
+
+    def apply_context_window(self, tokens: int) -> None:
+        """Preload the selected model with a new context window, without a prompt."""
+        if type(tokens) is not int or tokens not in {16384, 32768, 65536}:
+            raise ValueError("invalid_context_tokens")
+        result = self._json_request(
+            "POST", "/api/generate",
+            {"model": self.model, "prompt": "", "stream": False,
+             "keep_alive": self.keep_alive, "options": {"num_ctx": tokens}},
+        )
+        if result.get("done") is not True:
+            raise OllamaProviderError("Ollama model preload did not complete")
+        running = self._json_request("GET", "/api/ps", timeout=5.0)
+        models = running.get("models")
+        aliases = {self.model}
+        if ":" not in self.model.rsplit("/", 1)[-1]:
+            aliases.add(self.model + ":latest")
+        if not isinstance(models, list) or not any(
+            isinstance(item, Mapping)
+            and (item.get("name") in aliases or item.get("model") in aliases)
+            and type(item.get("context_length")) is int
+            and item["context_length"] == tokens
+            for item in models
+        ):
+            raise OllamaProviderError("Ollama context window was not verified")
 
     def installed_models(self) -> list[dict[str, object]]:
         payload = self._json_request("GET", "/api/tags", timeout=2.0)

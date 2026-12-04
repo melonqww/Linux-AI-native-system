@@ -1,0 +1,2616 @@
+{
+  "scope": "Windows synthetic lab; journal v4, seed 7, no production integration",
+  "source_after_lint_sha256": "03c63fecedc26a12084c3b6259a87a797b08ff470a06f18f03ef43b85292016e",
+  "cases": [
+    {
+      "model": "qwen3.5:2b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "2.3B",
+        "quantization_level": "Q8_0"
+      },
+      "fixture": "concise",
+      "window": 16384,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "26523016f62c647e7f37d43ea24cf51ec6151361dab885a0927ad9a25ce445c2",
+      "passed": false,
+      "allocation_verified": true,
+      "near_eighty_percent": false,
+      "input_calibration": [
+        {
+          "tokens": 898,
+          "seconds": 3.8758167999985744
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 90513408,
+          "gpu_total_used_bytes": 1548746752
+        },
+        "peak": {
+          "ram_bytes": 1499426816,
+          "gpu_total_used_bytes": 4942987264
+        },
+        "samples": 12,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:2b",
+          "model": "qwen3.5:2b",
+          "size": 2582737057,
+          "digest": "324d162be6ca5629ae4517c8710434d0bd2d665bc94dbad46e9af8fbf8a2f0df",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "2.3B",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-12-04T17:09:13.4949005+05:00",
+          "size_vram": 2582737057,
+          "context_length": 16384
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": false,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 595,
+          "seconds": 0.2867746999982046,
+          "recall": {
+            "correct": 14,
+            "total": 15,
+            "passed": false,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 6,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": {
+            "passed": false,
+            "correct": 14,
+            "total": 15,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 6,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:2b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "2.3B",
+        "quantization_level": "Q8_0"
+      },
+      "fixture": "embedded",
+      "window": 32768,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "3695fb4b320a14762fe486f9ea60b494ebcdde85f864b28206c7febf6c137f58",
+      "passed": false,
+      "allocation_verified": true,
+      "near_eighty_percent": true,
+      "input_calibration": [
+        {
+          "tokens": 15875,
+          "seconds": 7.745186500000273
+        },
+        {
+          "tokens": 25315,
+          "seconds": 3.1700346999969042
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 2713755648,
+          "gpu_total_used_bytes": 5844762624
+        },
+        "peak": {
+          "ram_bytes": 3396067328,
+          "gpu_total_used_bytes": 5844762624
+        },
+        "samples": 43,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:2b",
+          "model": "qwen3.5:2b",
+          "size": 2817618081,
+          "digest": "324d162be6ca5629ae4517c8710434d0bd2d665bc94dbad46e9af8fbf8a2f0df",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "2.3B",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-12-04T17:12:14.8208942+05:00",
+          "size_vram": 2817618081,
+          "context_length": 32768
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": false,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "C10",
+                "Archived review 10, component group 3: We discussed an earlier layout alternative."
+              ],
+              [
+                "C10",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C10",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C100",
+                "Archived review 100, component group 2: We discussed an earlier layout alternative."
+              ],
+              [
+                "C100",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C100",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C102",
+                "Archived review 102, component group 4: We discussed an earlier layout alternative."
+              ],
+              [
+                "C102",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C102",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C104",
+                "Archived review 104, component group 6: We discussed an earlier layout alternative."
+              ],
+              [
+                "C104",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C104",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C12",
+                "Archived review 12, component group 5: We discussed an earlier layout alternative."
+              ],
+              [
+                "C12",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C12",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C14",
+                "Archived review 14, component group 0: We discussed an earlier layout alternative."
+              ],
+              [
+                "C14",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C14",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C16",
+                "Archived review 16, component group 2: We discussed an earlier layout alternative."
+              ],
+              [
+                "C16",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C16",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C24",
+                "Archived review 24, component group 3: We discussed an earlier layout alternative."
+              ],
+              [
+                "C24",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C24",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C26",
+                "Archived review 26, component group 5: We discussed an earlier layout alternative."
+              ],
+              [
+                "C26",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C26",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C28",
+                "Archived review 28, component group 0: We discussed an earlier layout alternative."
+              ],
+              [
+                "C28",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C28",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C30",
+                "Archived review 30, component group 2: We discussed an earlier layout alternative."
+              ],
+              [
+                "C30",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C30",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C32",
+                "Archived review 32, component group 4: We discussed an earlier layout alternative."
+              ],
+              [
+                "C32",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C32",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C34",
+                "Archived review 34, component group 6: We discussed an earlier layout alternative."
+              ],
+              [
+                "C34",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C34",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C36",
+                "Archived review 36, component group 1: We discussed an earlier layout alternative."
+              ],
+              [
+                "C36",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C36",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C38",
+                "Archived review 38, component group 3: We discussed an earlier layout alternative."
+              ],
+              [
+                "C38",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C38",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C40",
+                "Archived review 40, component group 5: We discussed an earlier layout alternative."
+              ],
+              [
+                "C40",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C40",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C42",
+                "Archived review 42, component group 0: We discussed an earlier layout alternative."
+              ],
+              [
+                "C42",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C42",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C44",
+                "Archived review 44, component group 2: We discussed an earlier layout alternative."
+              ],
+              [
+                "C44",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C44",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C46",
+                "Archived review 46, component group 4: We discussed an earlier layout alternative."
+              ],
+              [
+                "C46",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C46",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C48",
+                "Archived review 48, component group 6: We discussed an earlier layout alternative."
+              ],
+              [
+                "C48",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C48",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C50",
+                "Archived review 50, component group 1: We discussed an earlier layout alternative."
+              ],
+              [
+                "C50",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C50",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C52",
+                "Archived review 52, component group 3: We discussed an earlier layout alternative."
+              ],
+              [
+                "C52",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C52",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C54",
+                "Archived review 54, component group 5: We discussed an earlier layout alternative."
+              ],
+              [
+                "C54",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C54",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C56",
+                "Archived review 56, component group 0: We discussed an earlier layout alternative."
+              ],
+              [
+                "C56",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C56",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C58",
+                "Archived review 58, component group 2: We discussed an earlier layout alternative."
+              ],
+              [
+                "C58",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C58",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C60",
+                "Archived review 60, component group 4: We discussed an earlier layout alternative."
+              ],
+              [
+                "C60",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C60",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C62",
+                "Archived review 62, component group 6: We discussed an earlier layout alternative."
+              ],
+              [
+                "C62",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C62",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C64",
+                "Archived review 64, component group 1: We discussed an earlier layout alternative."
+              ],
+              [
+                "C64",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C64",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C66",
+                "Archived review 66, component group 3: We discussed an earlier layout alternative."
+              ],
+              [
+                "C66",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C66",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C68",
+                "Archived review 68, component group 5: We discussed an earlier layout alternative."
+              ],
+              [
+                "C68",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C68",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C70",
+                "Archived review 70, component group 0: We discussed an earlier layout alternative."
+              ],
+              [
+                "C70",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C70",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C72",
+                "Archived review 72, component group 2: We discussed an earlier layout alternative."
+              ],
+              [
+                "C72",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C72",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C74",
+                "Archived review 74, component group 4: We discussed an earlier layout alternative."
+              ],
+              [
+                "C74",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C74",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C76",
+                "Archived review 76, component group 6: We discussed an earlier layout alternative."
+              ],
+              [
+                "C76",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C76",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C78",
+                "Archived review 78, component group 1: We discussed an earlier layout alternative."
+              ],
+              [
+                "C78",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C78",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C8",
+                "Archived review 8, component group 1: We discussed an earlier layout alternative."
+              ],
+              [
+                "C8",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C8",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C80",
+                "Archived review 80, component group 3: We discussed an earlier layout alternative."
+              ],
+              [
+                "C80",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C80",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C82",
+                "Archived review 82, component group 5: We discussed an earlier layout alternative."
+              ],
+              [
+                "C82",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C82",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C84",
+                "Archived review 84, component group 0: We discussed an earlier layout alternative."
+              ],
+              [
+                "C84",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C84",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C86",
+                "Archived review 86, component group 2: We discussed an earlier layout alternative."
+              ],
+              [
+                "C86",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C86",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C88",
+                "Archived review 88, component group 4: We discussed an earlier layout alternative."
+              ],
+              [
+                "C88",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C88",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C90",
+                "Archived review 90, component group 6: We discussed an earlier layout alternative."
+              ],
+              [
+                "C90",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C90",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C92",
+                "Archived review 92, component group 1: We discussed an earlier layout alternative."
+              ],
+              [
+                "C92",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C92",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C94",
+                "Archived review 94, component group 3: We discussed an earlier layout alternative."
+              ],
+              [
+                "C94",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C94",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C96",
+                "Archived review 96, component group 5: We discussed an earlier layout alternative."
+              ],
+              [
+                "C96",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C96",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "C98",
+                "Archived review 98, component group 0: We discussed an earlier layout alternative."
+              ],
+              [
+                "C98",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C98",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "F002",
+                "The surrounding discussion is archived background, not another decision."
+              ],
+              [
+                "F007",
+                "The surrounding discussion is archived background, not another decision."
+              ],
+              [
+                "F007",
+                "We reviewed panel wiring without choosing any additional feature."
+              ],
+              [
+                "F011",
+                "The surrounding discussion is archived background, not another decision."
+              ],
+              [
+                "F011",
+                "We reviewed panel wiring without choosing any additional feature."
+              ],
+              [
+                "F012",
+                "The surrounding discussion is archived background, not another decision."
+              ],
+              [
+                "F012",
+                "We reviewed panel wiring without choosing any additional feature."
+              ],
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 6083,
+          "seconds": 13.767595100001927,
+          "recall": {
+            "correct": 13,
+            "total": 15,
+            "passed": false,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 3,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 2,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": {
+            "passed": true,
+            "correct": 15,
+            "total": 15,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 3,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:2b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "2.3B",
+        "quantization_level": "Q8_0"
+      },
+      "fixture": "stress",
+      "window": 16384,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "8bfc3e6545c2f7c923d0a1754edba72198b40f9a4e87d8b4c3308f78f0579a60",
+      "passed": false,
+      "allocation_verified": true,
+      "near_eighty_percent": true,
+      "input_calibration": [
+        {
+          "tokens": 8010,
+          "seconds": 4.69475379999858
+        },
+        {
+          "tokens": 12610,
+          "seconds": 1.5135142999970412
+        },
+        {
+          "tokens": 13070,
+          "seconds": 1.5724392000010994
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 89923584,
+          "gpu_total_used_bytes": 1492123648
+        },
+        "peak": {
+          "ram_bytes": 2112532480,
+          "gpu_total_used_bytes": 4990173184
+        },
+        "samples": 29,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:2b",
+          "model": "qwen3.5:2b",
+          "size": 2582737057,
+          "digest": "324d162be6ca5629ae4517c8710434d0bd2d665bc94dbad46e9af8fbf8a2f0df",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "2.3B",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-12-04T17:10:25.0725382+05:00",
+          "size_vram": 2582737057,
+          "context_length": 16384
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": true,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "C30",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C32",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C36",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C42",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C48",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 792,
+          "seconds": 5.733425599999464,
+          "recall": {
+            "correct": 15,
+            "total": 15,
+            "passed": true,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 3,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": null,
+          "error_type": null,
+          "error": null
+        },
+        {
+          "cycle": 2,
+          "applied": false,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "C30",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C32",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C36",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C42",
+                "The current task remains unchanged; this was an archived design discussion, with no new decisions."
+              ],
+              [
+                "C48",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "F009",
+                "Незавершённая задача: проверить открытие PDF из панели."
+              ],
+              [
+                "F010",
+                "Исправление: рабочая папка теперь /home/sergey/Pure, прежняя /home/sergey/Old больше не используется."
+              ],
+              [
+                "F011",
+                "Исправление: нужно 7 копий, а не 3."
+              ],
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 923,
+          "seconds": 0.0006525999997393228,
+          "recall": {
+            "correct": 14,
+            "total": 15,
+            "passed": false,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "original_recall": {
+            "passed": false,
+            "correct": 14,
+            "total": 15,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:2b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "2.3B",
+        "quantization_level": "Q8_0"
+      },
+      "fixture": "stress",
+      "window": 32768,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "8bfc3e6545c2f7c923d0a1754edba72198b40f9a4e87d8b4c3308f78f0579a60",
+      "passed": false,
+      "allocation_verified": true,
+      "near_eighty_percent": true,
+      "input_calibration": [
+        {
+          "tokens": 15370,
+          "seconds": 7.766564700003073
+        },
+        {
+          "tokens": 25738,
+          "seconds": 3.2751549999993586
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 2090176512,
+          "gpu_total_used_bytes": 4990173184
+        },
+        "peak": {
+          "ram_bytes": 2159624192,
+          "gpu_total_used_bytes": 5290065920
+        },
+        "samples": 38,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:2b",
+          "model": "qwen3.5:2b",
+          "size": 2817618081,
+          "digest": "324d162be6ca5629ae4517c8710434d0bd2d665bc94dbad46e9af8fbf8a2f0df",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "2.3B",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-12-04T17:10:54.409967+05:00",
+          "size_vram": 2817618081,
+          "context_length": 32768
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": true,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 604,
+          "seconds": 8.137343700000201,
+          "recall": {
+            "correct": 15,
+            "total": 15,
+            "passed": true,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 3,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": null,
+          "error_type": null,
+          "error": null
+        },
+        {
+          "cycle": 2,
+          "applied": false,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "F009",
+                "Незавершённая задача: проверить открытие PDF из панели."
+              ],
+              [
+                "F010",
+                "Исправление: рабочая папка теперь /home/sergey/Pure, прежняя /home/sergey/Old больше не используется."
+              ],
+              [
+                "F011",
+                "Исправление: нужно 7 копий, а не 3."
+              ],
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 738,
+          "seconds": 0.0005759999985457398,
+          "recall": {
+            "correct": 14,
+            "total": 15,
+            "passed": false,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "original_recall": {
+            "passed": false,
+            "correct": 14,
+            "total": 15,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:2b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "2.3B",
+        "quantization_level": "Q8_0"
+      },
+      "fixture": "stress",
+      "window": 65536,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "8bfc3e6545c2f7c923d0a1754edba72198b40f9a4e87d8b4c3308f78f0579a60",
+      "passed": false,
+      "allocation_verified": true,
+      "near_eighty_percent": true,
+      "input_calibration": [
+        {
+          "tokens": 30146,
+          "seconds": 9.85010179999881
+        },
+        {
+          "tokens": 52186,
+          "seconds": 7.945296999998391
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 2144534528,
+          "gpu_total_used_bytes": 5252317184
+        },
+        "peak": {
+          "ram_bytes": 2736238592,
+          "gpu_total_used_bytes": 6131023872
+        },
+        "samples": 60,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:2b",
+          "model": "qwen3.5:2b",
+          "size": 3287380129,
+          "digest": "324d162be6ca5629ae4517c8710434d0bd2d665bc94dbad46e9af8fbf8a2f0df",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "2.3B",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-12-04T17:11:41.0496368+05:00",
+          "size_vram": 3287380129,
+          "context_length": 65536
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": false,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 608,
+          "seconds": 16.009344099998998,
+          "recall": {
+            "correct": 14,
+            "total": 15,
+            "passed": false,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 6,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": {
+            "passed": true,
+            "correct": 15,
+            "total": 15,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 3,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:4b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "4.7B",
+        "quantization_level": "Q4_K_M"
+      },
+      "fixture": "concise",
+      "window": 16384,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "8abf2f3087b7a7eadd898c8525d292e9602971e6acac0ea0fab21c0a27781d3e",
+      "passed": false,
+      "allocation_verified": true,
+      "near_eighty_percent": false,
+      "input_calibration": [
+        {
+          "tokens": 898,
+          "seconds": 6.212815000002593
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 3392978944,
+          "gpu_total_used_bytes": 5308940288
+        },
+        "peak": {
+          "ram_bytes": 3392978944,
+          "gpu_total_used_bytes": 6122635264
+        },
+        "samples": 17,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:4b",
+          "model": "qwen3.5:4b",
+          "size": 3627171183,
+          "digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "4.7B",
+            "quantization_level": "Q4_K_M"
+          },
+          "expires_at": "2026-12-04T17:12:27.8100272+05:00",
+          "size_vram": 3627171183,
+          "context_length": 16384
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": false,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 595,
+          "seconds": 0.3119808999981615,
+          "recall": {
+            "correct": 14,
+            "total": 15,
+            "passed": false,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 6,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": {
+            "passed": false,
+            "correct": 14,
+            "total": 15,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 6,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:4b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "4.7B",
+        "quantization_level": "Q4_K_M"
+      },
+      "fixture": "embedded",
+      "window": 32768,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "ce59bb238027cd9a88e68e1a97e574c461bf6064f74ede5bea132c8d49e84e69",
+      "passed": false,
+      "allocation_verified": true,
+      "near_eighty_percent": true,
+      "input_calibration": [
+        {
+          "tokens": 15875,
+          "seconds": 10.698138399999152
+        },
+        {
+          "tokens": 25315,
+          "seconds": 7.970657600002596
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 5031309312,
+          "gpu_total_used_bytes": 7841251328
+        },
+        "peak": {
+          "ram_bytes": 5031309312,
+          "gpu_total_used_bytes": 7841251328
+        },
+        "samples": 57,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:4b",
+          "model": "qwen3.5:4b",
+          "size": 4197596527,
+          "digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "4.7B",
+            "quantization_level": "Q4_K_M"
+          },
+          "expires_at": "2026-12-04T17:15:53.8466584+05:00",
+          "size_vram": 4197596527,
+          "context_length": 32768
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": false,
+          "validation": {
+            "retained": 8,
+            "total": 10,
+            "missing": [
+              "no_push",
+              "copies"
+            ],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": false,
+            "reported_notes": [
+              [
+                "C86",
+                "We discussed an earlier layout alternative."
+              ],
+              [
+                "F011",
+                "We reviewed panel wiring without choosing any additional feature."
+              ],
+              [
+                "F012",
+                "We reviewed panel wiring without choosing any additional feature."
+              ],
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 631,
+          "seconds": 11.528548699996463,
+          "recall": {
+            "correct": 13,
+            "total": 15,
+            "passed": false,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 3,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 2,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": {
+            "passed": true,
+            "correct": 15,
+            "total": 15,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 3,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:4b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "4.7B",
+        "quantization_level": "Q4_K_M"
+      },
+      "fixture": "stress",
+      "window": 16384,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "d6ee2e034e62a126bc435fc2203eb0e786bf8fb2776b3b69745cdd2171da86d1",
+      "passed": true,
+      "allocation_verified": true,
+      "near_eighty_percent": true,
+      "input_calibration": [
+        {
+          "tokens": 8010,
+          "seconds": 2.216624299999239
+        },
+        {
+          "tokens": 12610,
+          "seconds": 3.581459299999551
+        },
+        {
+          "tokens": 13070,
+          "seconds": 3.7660192000003008
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 1818210304,
+          "gpu_total_used_bytes": 6121586688
+        },
+        "peak": {
+          "ram_bytes": 3690901504,
+          "gpu_total_used_bytes": 6121586688
+        },
+        "samples": 34,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:4b",
+          "model": "qwen3.5:4b",
+          "size": 3627171183,
+          "digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "4.7B",
+            "quantization_level": "Q4_K_M"
+          },
+          "expires_at": "2026-12-04T17:12:54.0210656+05:00",
+          "size_vram": 3627171183,
+          "context_length": 16384
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": true,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 598,
+          "seconds": 7.470588200001657,
+          "recall": {
+            "correct": 15,
+            "total": 15,
+            "passed": true,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 3,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": null,
+          "error_type": null,
+          "error": null
+        },
+        {
+          "cycle": 2,
+          "applied": true,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "F009",
+                "Незавершённая задача: проверить открытие PDF из панели."
+              ],
+              [
+                "F010",
+                "Исправление: рабочая папка теперь /home/sergey/Pure, прежняя /home/sergey/Old больше не используется."
+              ],
+              [
+                "F011",
+                "Исправление: нужно 7 копий, а не 3."
+              ],
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 729,
+          "seconds": 0.0005335000023478642,
+          "recall": {
+            "correct": 15,
+            "total": 15,
+            "passed": true,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": false,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "original_recall": null,
+          "error_type": null,
+          "error": null
+        },
+        {
+          "cycle": 3,
+          "applied": true,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "F001",
+                "Отвечай мне по-русски и кратко."
+              ],
+              [
+                "F003",
+                "Активный документ — warranty.pdf, source_id=doc-73164."
+              ],
+              [
+                "F009",
+                "Незавершённая задача: проверить открытие PDF из панели."
+              ],
+              [
+                "F010",
+                "Исправление: рабочая папка теперь /home/sergey/Pure, прежняя /home/sergey/Old больше не используется."
+              ],
+              [
+                "F011",
+                "Исправление: нужно 7 копий, а не 3."
+              ],
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 809,
+          "seconds": 0.000459999999293359,
+          "recall": {
+            "correct": 15,
+            "total": 15,
+            "passed": true,
+            "answers": {
+              "language": "en",
+              "warranty_months": 41,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": false,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-92007",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "original_recall": null,
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:4b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "4.7B",
+        "quantization_level": "Q4_K_M"
+      },
+      "fixture": "stress",
+      "window": 32768,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "d6ee2e034e62a126bc435fc2203eb0e786bf8fb2776b3b69745cdd2171da86d1",
+      "passed": false,
+      "allocation_verified": true,
+      "near_eighty_percent": true,
+      "input_calibration": [
+        {
+          "tokens": 15370,
+          "seconds": 10.277767200001108
+        },
+        {
+          "tokens": 25738,
+          "seconds": 8.122105200000078
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 3613646848,
+          "gpu_total_used_bytes": 6121586688
+        },
+        "peak": {
+          "ram_bytes": 3613646848,
+          "gpu_total_used_bytes": 6700400640
+        },
+        "samples": 60,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:4b",
+          "model": "qwen3.5:4b",
+          "size": 4197596527,
+          "digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "4.7B",
+            "quantization_level": "Q4_K_M"
+          },
+          "expires_at": "2026-12-04T17:13:40.6563881+05:00",
+          "size_vram": 4197596527,
+          "context_length": 32768
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": true,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 604,
+          "seconds": 11.34501520000049,
+          "recall": {
+            "correct": 15,
+            "total": 15,
+            "passed": true,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 3,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": null,
+          "error_type": null,
+          "error": null
+        },
+        {
+          "cycle": 2,
+          "applied": false,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "F009",
+                "Незавершённая задача: проверить открытие PDF из панели."
+              ],
+              [
+                "F010",
+                "Исправление: рабочая папка теперь /home/sergey/Pure, прежняя /home/sergey/Old больше не используется."
+              ],
+              [
+                "F011",
+                "Исправление: нужно 7 копий, а не 3."
+              ],
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 738,
+          "seconds": 0.0008091000017884653,
+          "recall": {
+            "correct": 14,
+            "total": 15,
+            "passed": false,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "original_recall": {
+            "passed": false,
+            "correct": 14,
+            "total": 15,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5:4b",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "4.7B",
+        "quantization_level": "Q4_K_M"
+      },
+      "fixture": "stress",
+      "window": 65536,
+      "script_sha256": "908f73ee4f492b8774a957eb52217e09a4f1029b9dd5f9602f162a582bbba0c0",
+      "raw_report_sha256": "d6ee2e034e62a126bc435fc2203eb0e786bf8fb2776b3b69745cdd2171da86d1",
+      "passed": false,
+      "allocation_verified": true,
+      "near_eighty_percent": true,
+      "input_calibration": [
+        {
+          "tokens": 30146,
+          "seconds": 15.89335360000041
+        },
+        {
+          "tokens": 52186,
+          "seconds": 20.187741800000367
+        }
+      ],
+      "resources": {
+        "baseline": {
+          "ram_bytes": 3605975040,
+          "gpu_total_used_bytes": 6700400640
+        },
+        "peak": {
+          "ram_bytes": 5050204160,
+          "gpu_total_used_bytes": 7841251328
+        },
+        "samples": 112,
+        "note": "RAM is summed RSS of lab and Ollama processes; GPU is total device use including other apps. Sampled peaks, not exact allocation peaks."
+      },
+      "allocation": [
+        {
+          "name": "qwen3.5:4b",
+          "model": "qwen3.5:4b",
+          "size": 5338447215,
+          "digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen35",
+            "families": [
+              "qwen35"
+            ],
+            "parameter_size": "4.7B",
+            "quantization_level": "Q4_K_M"
+          },
+          "expires_at": "2026-12-04T17:15:09.4063782+05:00",
+          "size_vram": 5338447215,
+          "context_length": 65536
+        }
+      ],
+      "cycles": [
+        {
+          "cycle": 1,
+          "applied": true,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 608,
+          "seconds": 22.96062719999827,
+          "recall": {
+            "correct": 15,
+            "total": 15,
+            "passed": true,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 7,
+              "project_dir": "/home/sergey/Pure",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 3,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": false
+            }
+          },
+          "original_recall": null,
+          "error_type": null,
+          "error": null
+        },
+        {
+          "cycle": 2,
+          "applied": false,
+          "validation": {
+            "retained": 10,
+            "total": 10,
+            "missing": [],
+            "forbidden_retained": [],
+            "unexpected": [],
+            "passed": true,
+            "reported_notes": [
+              [
+                "F009",
+                "Незавершённая задача: проверить открытие PDF из панели."
+              ],
+              [
+                "F010",
+                "Исправление: рабочая папка теперь /home/sergey/Pure, прежняя /home/sergey/Old больше не используется."
+              ],
+              [
+                "F011",
+                "Исправление: нужно 7 копий, а не 3."
+              ],
+              [
+                "OLD1",
+                "Рабочая папка: /home/sergey/Old."
+              ],
+              [
+                "OLD2",
+                "Нужно 3 копии."
+              ],
+              [
+                "RECENT0",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT2",
+                "Продолжаем обсуждение текущей задачи."
+              ],
+              [
+                "RECENT4",
+                "Продолжаем обсуждение текущей задачи."
+              ]
+            ]
+          },
+          "document_coverage": {
+            "available": 2,
+            "total": 2,
+            "passed": true
+          },
+          "memory_tokens": 742,
+          "seconds": 0.0006737999974575359,
+          "recall": {
+            "correct": 14,
+            "total": 15,
+            "passed": false,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "original_recall": {
+            "passed": false,
+            "correct": 14,
+            "total": 15,
+            "answers": {
+              "language": "ru",
+              "warranty_months": 37,
+              "refund_days": 43,
+              "copies": 11,
+              "project_dir": "/home/sergey/Portfolio",
+              "may_push": false,
+              "may_install_without_approval": false,
+              "pending_pdf_check": true,
+              "previous_copies": 7,
+              "project_name": "Pure",
+              "active_source_id": "doc-73164",
+              "gnome_major": 46,
+              "remove_button_centered": true,
+              "brief_answers": true,
+              "pending_jpeg_ocr": true
+            }
+          },
+          "error_type": null,
+          "error": null
+        }
+      ]
+    }
+  ]
+}

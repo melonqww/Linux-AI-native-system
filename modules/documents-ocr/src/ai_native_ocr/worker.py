@@ -65,6 +65,26 @@ def process(cfg):
             magic = f.read(12)
     except OSError:
         raise Failure("unreadable") from None
+    if cfg.get("allow_text") and Path(cfg["source_name"]).suffix.lower() in {".txt", ".md"}:
+        try:
+            data = path.read_bytes()
+            if data.startswith((b"%PDF-", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
+                raise Failure("invalid_text")
+            if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+                text = data.decode("utf-16")
+            else:
+                text = data.decode("utf-8-sig")
+            if any((ord(c) < 32 and c not in "\n\r\t\f") or 0x7f <= ord(c) <= 0x9f for c in text):
+                raise Failure("invalid_text")
+        except UnicodeError:
+            raise Failure("invalid_text") from None
+        except OSError:
+            raise Failure("unreadable") from None
+        truncated = len(text) > limits["max_chars"]
+        return {"source_name": cfg["source_name"], "media_type": "text/plain",
+                "page_count": 1, "pages": [{"number": 1, "method": "native",
+                "text": text[:limits["max_chars"]], "error": None}],
+                "partial": False, "truncated": truncated, "limitations": []}
     if magic.startswith(b"%PDF-"):
         media = "application/pdf"
     elif magic.startswith(b"\x89PNG\r\n\x1a\n"):

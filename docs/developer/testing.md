@@ -150,3 +150,60 @@ Ubuntu VM тот же профиль запускается командой:
 sudo apt-get install clamav-daemon
 bash modules/security-center/scripts/run-real-clamd-smoke.sh
 ```
+
+
+## Вложения основного чата
+
+`services/agent-runtime/tests/test_attachments.py` проверяет подготовку TXT/Markdown,
+UTF-8/UTF-16 BOM, отказ бинарным данным и выходу за корни, владельца и TTL,
+инвалидацию во время ответа, cleanup неудачного start и путь router → Workspace
+без action tools. Node-тесты `chat_attachments.test.cjs` и
+`chat_attachment_submit.test.cjs` проверяют карточку и сохранение при ошибке.
+
+Опциональная проверка с установленной Ollama-моделью:
+
+```bash
+AI_NATIVE_OCR_LIVE_MODEL=qwen3.5:2b python -m pytest services/agent-runtime/tests/test_attachments.py::test_live_model_answers_workspace_attachment -q
+```
+
+Реальный GNOME smoke дополнительно должен проверить «+», фильтр форматов,
+отмену выбора, удаление карточки, открытие оригинала, отправку и смену языка.
+Открытие оригинала требует настроенного приложения по умолчанию. Внешний
+file drag-and-drop отложен. Node mocks не заменяют проверку GNOME.
+
+
+## Активный документ и размер контекста
+
+`test_context_settings.py` и `test_context_integration.py` в agent-runtime
+проверяют сохранение 16K/32K/64K, busy/shrink guards, расширение истории,
+переполнение без повтора с пустой историей и откат ошибки перенастройки.
+`test_attachments.py` проверяет историю вопросов одного источника, изоляцию,
+перезапуск, clear/expiry и гонку clear во время ответа.
+
+Для проверки выделенного окна настоящей Ollama до первого сообщения:
+
+```bash
+AI_NATIVE_CONTEXT_LIVE_MODEL=qwen3.5:2b python -m pytest services/agent-runtime/tests/test_context_integration.py::test_live_local_context_sizes_are_applied_to_loaded_model -q
+```
+
+Тест сверяет `/api/ps` после смены настройки и выполняет запросы с 16K/32K/64K.
+Это не новый полный Foundation campaign и не проверка качества всех моделей.
+
+## Сжатие контекста
+
+`services/agent-runtime/tests/test_context_compression.py` проверяет защищённый
+асинхронный endpoint, блокировку модели/ввода, повторное сжатие, сохранение
+исходных сообщений, TTL и откат невалидного результата. Отдельный mock transport
+проверяет выбранную API-модель и OpenAI-compatible запрос без инструментов.
+
+```bash
+python -m pytest services/agent-runtime/tests/test_context_compression.py -q
+node apps/desktop-panel/gnome-extension/tests/context_active.test.cjs
+AI_NATIVE_COMPRESSION_LIVE_MODEL=qwen3.5:2b python -m pytest services/agent-runtime/tests/test_context_compression.py::test_live_compression_with_selected_ollama_model -q
+```
+
+Live-проверка использует установленную модель через локальную Ollama, выполняет
+настоящее сжатие и вопрос по сохранённому указанию. Это синтетический smoke,
+не гарантия полноты фактов в произвольном разговоре. В GNOME отдельно проверить
+обычный текст над полем ввода, сохранность черновика, блокировку Enter/кнопки
+отправки, завершение и ошибку операции, смену языка и повторное открытие панели.

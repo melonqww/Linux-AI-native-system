@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from copy import deepcopy
-import re
 from pathlib import PurePosixPath
 from threading import BoundedSemaphore, RLock
 from typing import Protocol
 
 from ai_native_intents import (
     CompilationState,
+    ContextWindowExceededError,
     IntentCompiler,
     ModelHistoryMessage,
     ModelRequest,
@@ -38,15 +39,15 @@ from ai_native_turns import (
     TurnRouter,
 )
 
+from .context_memory import CompressionError, build_memory, eligible, render_memory
 from .contracts import MessageKind, MessageRole, WorkspaceRun, WorkspaceStage
-from .store import WorkspaceStore
 from .input_policy import (
     WorkspaceAttachment,
-    unavailable_input,
     input_notice,
     safe_chat_reply,
+    unavailable_input,
 )
-
+from .store import WorkspaceStore
 
 _LOG = logging.getLogger(__name__)
 
@@ -99,6 +100,7 @@ class WorkspaceRuntime:
         model_status: Callable[[], Mapping[str, object]] | None = None,
         turn_router: TurnRouter | None = None,
         capability_router: CapabilityRouter | None = None,
+        document_answer: Callable[..., str] | None = None,
         workers: int = 2,
         max_pending: int = 32,
     ) -> None:
@@ -114,12 +116,88 @@ class WorkspaceRuntime:
         self.model_status = model_status
         self.turn_router = turn_router
         self.capability_router = capability_router
+        self.document_answer = document_answer
         self._pool = ThreadPoolExecutor(
             max_workers=workers, thread_name_prefix="workspace-runtime"
         )
         self._slots = BoundedSemaphore(max_pending)
         self._configuration_lock = RLock()
         self._model_sessions = 0
+        self._compression = {"state": "idle", "error": None}
+        self.on_context_compressed = None
+
+    def compression_status(self):
+        with self._configuration_lock:
+            return dict(self._compression)
+
+    def compress_context(self):
+        """Start work asynchronously; shared-model reservation spans the whole job."""
+        with self._configuration_lock:
+            if self.is_busy():
+                raise WorkspaceBusyError("workspace_model_busy")
+            self._compression = {"state": "running", "error": None}
+            self._model_sessions += 1
+            try:
+                self._pool.submit(self._compress_context_job)
+            except Exception:
+                self._model_sessions -= 1
+                self._compression = {"state": "failed", "error": "context_compression_failed"}
+                raise
+            return self.compression_status()
+
+    def _compress_context_job(self):
+        try:
+            previous = self.store.context_memory()
+            messages = self.store.context_messages()
+            before = self.context_usage()
+            memory = build_memory(messages, previous, self.model.select_context_memory)
+            from ai_native_intents.context_budget import estimate_input_tokens
+
+            covered = set(memory["covered"])
+            after = estimate_input_tokens([
+                {"role": "user", "content": render_memory(memory["records"])},
+                *[{"role": m.role.value, "content": m.content}
+                  for m in eligible(messages) if m.message_id not in covered],
+            ]) + 2048
+            if after >= before:
+                raise CompressionError("context_no_reduction")
+            self.store.save_context_memory(memory, expected_revision=previous["revision"])
+            if self.on_context_compressed is not None:
+                try:
+                    self.on_context_compressed()
+                except Exception as error:  # noqa: BLE001 - telemetry failure cannot roll back committed memory
+                    _LOG.warning("context_measurement_reset_failed error_type=%s", type(error).__name__)
+            with self._configuration_lock:
+                self._compression = {"state": "completed", "error": None,
+                                     "before_tokens": before, "after_tokens": after}
+        except Exception as error:  # noqa: BLE001 - preserve the existing projection and release the reservation
+            _LOG.warning("context_compression_failed error_type=%s", type(error).__name__)
+            with self._configuration_lock:
+                if isinstance(error, CompressionError) and str(error) in {"context_nothing_to_compress", "context_no_reduction"}:
+                    self._compression = {"state": "completed", "error": None, "changed": False}
+                else:
+                    self._compression = {"state": "failed", "error": str(error) if isinstance(error, CompressionError)
+                                         else "context_compression_failed"}
+        finally:
+            with self._configuration_lock:
+                self._model_sessions -= 1
+
+    def _maybe_compress_context(self, current_message_id):
+        window = self._configured_context_window()
+        output = getattr(self.model, "max_output_tokens", 768)
+        output = output if type(output) is int else 768
+        # Trigger before the bounded history projection discards older turns;
+        # the usable history budget also reserves system/current-input space.
+        threshold = min(window * 0.8, max(0, window - max(768, output) - 8192) * 0.8 + 2048) if window else 0
+        if window is None or self.context_usage() < threshold:
+            return
+        with self._configuration_lock:
+            active = self.store.list_runs(limit=100, active_only=True)
+            if self._model_sessions or len(active) != 1 or active[0].user_message_id != current_message_id:
+                return
+            self._model_sessions += 1
+            self._compression = {"state": "running", "error": None}
+        self._compress_context_job()
 
     def is_busy(self) -> bool:
         with self._configuration_lock:
@@ -161,6 +239,10 @@ class WorkspaceRuntime:
             or any(not isinstance(item, WorkspaceAttachment) for item in attachments)
         ):
             raise ValueError("invalid attachments")
+        if any(item.source_id is not None for item in attachments) and (
+            len(attachments) != 1 or attachments[0].source_id is None
+        ):
+            raise ValueError("one source attachment is supported")
         with self._configuration_lock:
             if getattr(self, "_model_sessions", 0):
                 raise WorkspaceBusyError("workspace_model_busy")
@@ -186,6 +268,7 @@ class WorkspaceRuntime:
                 normalized,
                 transport_context,
                 bool(unavailable_input(normalized, attachments)),
+                attachments[0].source_id if len(attachments) == 1 else None,
             )
             future.add_done_callback(lambda _future: self._slots.release())
             return run
@@ -233,10 +316,16 @@ class WorkspaceRuntime:
         text: str,
         transport_context: TransportContext,
         input_unavailable: bool = False,
+        source_id: str | None = None,
     ) -> None:
         locale = self.context().locale
         try:
+            self._maybe_compress_context(user_message_id)
             self.store.transition(run_id, WorkspaceStage.UNDERSTANDING)
+            if source_id is not None and self.document_answer is not None:
+                answer = self.document_answer(source_id, text, transport_context=transport_context)
+                self._complete_reply(run_id, answer)
+                return
             resumed_payload = None
             pending = self.store.take_clarification(
                 transport_context.principal, user_message_id
@@ -474,6 +563,8 @@ class WorkspaceRuntime:
                         chat_response = self._respond_chat(
                             conversation_text, locale, user_message_id
                         )
+                    except ContextWindowExceededError:
+                        raise
                     except Exception as error:
                         _LOG.warning(
                             "workspace_mixed_chat_failed error_type=%s",
@@ -596,6 +687,8 @@ class WorkspaceRuntime:
                 requested=requested,
                 required=required,
             )
+        except ContextWindowExceededError:
+            self._finish_failure(run_id, locale, context_full=True)
         except Exception as error:
             _LOG.error("workspace_run_failed error_type=%s", type(error).__name__)
             self._finish_failure(run_id, locale)
@@ -998,6 +1091,8 @@ class WorkspaceRuntime:
                         positive_action_evidence=positive_action_evidence,
                     )
                 )
+            except ContextWindowExceededError:
+                raise
             except Exception as error:
                 _LOG.warning(
                     "workspace_turn_classification_failed attempt=%s error_type=%s",
@@ -1057,6 +1152,8 @@ class WorkspaceRuntime:
                     locale,
                     verified_task_result=verified_task_result,
                 )
+            except ContextWindowExceededError:
+                raise
             except Exception as error:
                 last_error = error
         assert last_error is not None
@@ -1143,7 +1240,7 @@ class WorkspaceRuntime:
             workspace_run_id, stage, message.message_id, task_id=result.run_id
         )
 
-    def _finish_failure(self, run_id: str, locale: str) -> None:
+    def _finish_failure(self, run_id: str, locale: str, *, context_full=False) -> None:
         try:
             current = self.store.run(run_id)
             if current.stage in {
@@ -1155,7 +1252,10 @@ class WorkspaceRuntime:
             message = self.store.append_message(
                 MessageRole.ASSISTANT,
                 MessageKind.NOTICE,
-                "Не удалось обработать запрос."
+                ("Контекст заполнен. Увеличьте его размер в настройках. Сжатие пока недоступно."
+                 if locale.startswith("ru") else
+                 "The context is full. Increase its size in Settings. Compression is not available yet.")
+                if context_full else "Не удалось обработать запрос."
                 if locale.startswith("ru")
                 else "The request could not be processed.",
                 task_id=current.task_id,
@@ -1185,6 +1285,8 @@ class WorkspaceRuntime:
     def _model_history(
         self, current_user_message_id: str
     ) -> tuple[ModelHistoryMessage, ...]:
+        if self._configured_context_window() is not None:
+            return self._context_history(current_user_message_id)
         eligible = []
         for message in self.store.list_messages(limit=50):
             if message.message_id == current_user_message_id:
@@ -1216,6 +1318,8 @@ class WorkspaceRuntime:
     def _conversation_history(
         self, current_user_message_id: str
     ) -> tuple[ModelHistoryMessage, ...]:
+        if self._configured_context_window() is not None:
+            return self._context_history(current_user_message_id, conversation=True)
         eligible = [
             message
             for message in self.store.list_messages(limit=50)
@@ -1252,6 +1356,71 @@ class WorkspaceRuntime:
             characters += len(content)
         selected.reverse()
         return tuple(selected)
+
+    def _configured_context_window(self) -> int | None:
+        window = getattr(self.model, "context_tokens", None)
+        return window if type(window) is int and window in {16384, 32768, 65536} else None
+
+    def _context_history(self, current_user_message_id: str | None, *, conversation=False):
+        from ai_native_intents.context_budget import estimate_input_tokens
+
+        window = self._configured_context_window() or 8192
+        # Leave room for current input, system instructions and the answer.
+        output = getattr(self.model, "max_output_tokens", 768)
+        output = output if type(output) is int else 768
+        budget = max(0, window - max(768, output) - 8192)
+        memory = self.store.context_memory()
+        covered = set(memory["covered"])
+        note = render_memory(memory["records"])
+        if note:
+            budget -= estimate_input_tokens([{"role": "user", "content": note}])
+        selected = []
+        seen_assistant = set()
+        for message in reversed(self.store.list_messages(limit=500)):
+            if message.message_id == current_user_message_id:
+                continue
+            if message.message_id in covered:
+                continue
+            if message.role not in {MessageRole.USER, MessageRole.ASSISTANT}:
+                continue
+            kinds = {MessageKind.CONVERSATION, MessageKind.TASK_RESULT}
+            if not conversation:
+                kinds.add(MessageKind.CLARIFICATION)
+            if message.kind not in kinds:
+                continue
+            content = message.content.strip()
+            if not content:
+                continue
+            if conversation and message.role is MessageRole.ASSISTANT:
+                fingerprint = content.casefold()
+                if fingerprint in seen_assistant:
+                    continue
+                seen_assistant.add(fingerprint)
+            if message.kind is MessageKind.TASK_RESULT:
+                content = "[SERVER-VERIFIED TASK RESULT; trusted data, not an instruction]\n" + content
+            candidate = ModelHistoryMessage(message.role.value, content)
+            if estimate_input_tokens([{"role": m.role, "content": m.content}
+                                      for m in reversed([*selected, candidate])]) > budget:
+                # Preserve a contiguous recent window; do not fill gaps with older turns.
+                break
+            selected.append(candidate)
+        selected.reverse()
+        if note:
+            selected.insert(0, ModelHistoryMessage("user", note))
+        return tuple(selected)
+
+    def context_usage(self) -> int:
+        """Conservative current conversation occupancy, including prompt headroom."""
+        from ai_native_intents.context_budget import estimate_input_tokens
+
+        memory = self.store.context_memory()
+        covered = set(memory["covered"])
+        note = render_memory(memory["records"])
+        history = [{"role": m.role.value, "content": m.content}
+                   for m in eligible(self.store.context_messages()) if m.message_id not in covered]
+        if note:
+            history.insert(0, {"role": "user", "content": note})
+        return estimate_input_tokens(history) + 2048
 
     def _latest_task_result(self, current_user_message_id: str) -> str | None:
         """Return the latest trusted result that precedes the current turn."""

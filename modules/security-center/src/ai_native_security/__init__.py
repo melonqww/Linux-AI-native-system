@@ -6,18 +6,18 @@ not perform I/O, allocate external resources, or start the worker.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
 import json
 import os
+from collections.abc import Collection, Mapping
 from pathlib import Path
 
+from .campaigns import CampaignScanner, ScanProfile
 from .contracts import (
     DetectorObservation,
     DetectorStatus,
     ScanResult,
     SecurityModuleStatus,
 )
-from .campaigns import CampaignScanner, ScanProfile
 from .detectors import ClamdUnixSocketDetector, StreamDetector
 from .findings import FindingStore, FindingStoreError
 from .jobs import SecurityJobManager
@@ -26,7 +26,7 @@ from .quarantine import QuarantineManager
 from .scanner import ByteSignature, FileScanner, HashSignature, SignatureDatabase
 from .scope import normalize_exclusions, storage_is_excluded
 
-
+_health_detector: ClamdUnixSocketDetector | None = None
 _started = False
 _scanner: FileScanner | None = None
 _campaign_scanner: CampaignScanner | None = None
@@ -51,7 +51,7 @@ def worker_start(
     """Start with roots supplied only by trusted bootstrap code."""
 
     global _campaign_scanner, _finding_store, _posture_collector
-    global _job_manager, _quarantine_manager, _scanner, _started
+    global _health_detector, _job_manager, _quarantine_manager, _scanner, _started
     if _started:
         return
     roots = _roots_from_environment() if allowed_roots is None else allowed_roots
@@ -114,6 +114,7 @@ def worker_start(
     except Exception:
         finding_store.close()
         raise
+    _health_detector = next((item for item in detectors if isinstance(item, ClamdUnixSocketDetector)), None)
     _scanner = scanner
     _finding_store = finding_store
     _campaign_scanner = campaign_scanner
@@ -156,7 +157,13 @@ def worker_invoke(operation: str, payload: dict[str, object]) -> dict[str, objec
     if operation == "status":
         if payload:
             raise ValueError("invalid_payload")
-        return SecurityModuleStatus().to_dict()
+        status = SecurityModuleStatus().to_dict()
+        status["engine"] = (_health_detector.health() if _health_detector else {
+            "state": "not_configured", "reason_code": "detector_not_configured",
+            "version": None, "signature_version": None, "signature_date": None,
+            "signature_state": "unknown",
+        })
+        return status
     if operation == "scan":
         if set(payload) != {"resource_id", "relative_path"}:
             raise ValueError("invalid_payload")
@@ -245,7 +252,7 @@ def worker_stop() -> None:
     """Stop the worker; repeated stops are harmless."""
 
     global _campaign_scanner, _finding_store, _posture_collector
-    global _job_manager, _quarantine_manager, _scanner, _started
+    global _health_detector, _job_manager, _quarantine_manager, _scanner, _started
     if _job_manager is not None:
         _job_manager.close()
     _job_manager = None
@@ -258,6 +265,7 @@ def worker_stop() -> None:
         _quarantine_manager.close()
     _quarantine_manager = None
     _scanner = None
+    _health_detector = None
     _started = False
 
 

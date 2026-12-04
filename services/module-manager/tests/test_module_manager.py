@@ -120,6 +120,14 @@ class ModuleManagerTests(unittest.TestCase):
                 "module_version": "1.0.0",
                 "state": "ready",
                 "lifecycle": "on-demand",
+                "engine": {
+                    "state": "not_configured",
+                    "reason_code": "detector_not_configured",
+                    "version": None,
+                    "signature_version": None,
+                    "signature_date": None,
+                    "signature_state": "unknown",
+                },
                 "capabilities": [
                     "security.module.status",
                     "security.files.scan",
@@ -133,7 +141,7 @@ class ModuleManagerTests(unittest.TestCase):
                 ],
             },
         )
-        self.assertLessEqual(len(json.dumps(result).encode("utf-8")), 512)
+        self.assertLessEqual(len(json.dumps(result).encode("utf-8")), 1024)
         self.assertIn("security.center", self.manager.running_modules())
         self.assertEqual(
             self.manager.health_details("security.center"),

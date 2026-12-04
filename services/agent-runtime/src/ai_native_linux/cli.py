@@ -13,7 +13,6 @@ from uuid import uuid4
 from .audit import JsonlAuditLog, create_audit_event
 from .policy import PolicyEngine
 
-
 _XDG_SECURITY_DIRECTORY = re.compile(
     r'^XDG_(?:DOWNLOAD|DESKTOP)_DIR="([^"\x00]{1,1024})"$'
 )
@@ -175,7 +174,8 @@ def main() -> int:
     parser.add_argument("--semantic-model", default="qwen3-embedding:0.6b")
     parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     parser.add_argument("--intent-timeout", type=float, default=45.0)
-    parser.add_argument("--intent-context-tokens", type=int, default=8_192)
+    parser.add_argument("--intent-context-tokens", type=int, default=32_768,
+                        choices=(16_384, 32_768, 65_536))
     parser.add_argument("--locale", default="ru", choices=("ru", "en"))
     parser.add_argument("--no-intent-compiler", action="store_true")
     parser.add_argument(
@@ -218,6 +218,7 @@ def main() -> int:
         server = None
         workspace_controller = None
         ocr_controller = None
+        attachment_controller = None
         try:
             manager.start_for_capability("storage.watch.events")
             system_monitor_status = None
@@ -276,6 +277,7 @@ def main() -> int:
             model_catalog = None
             model_decision = None
             workspace_models = None
+            context_settings = None
             try:
                 model_module_id = manager.start_for_capability("model.local.ensure")
                 model_status = lambda: manager.invoke(
@@ -508,15 +510,17 @@ def main() -> int:
                     database=args.memory_database,
                 )
                 task_context = context_store.snapshot
+                from ai_native_file_operations import (
+                    FileOperationsService,
+                )
+                from ai_native_file_operations import (
+                    capability_handlers as file_operation_handlers,
+                )
                 from ai_native_orchestrator import (
                     CompiledPlanStore,
                     DestinationResolver,
                     ExecutionOrchestrator,
                     OrchestrationAuditLog,
-                )
-                from ai_native_file_operations import (
-                    FileOperationsService,
-                    capability_handlers as file_operation_handlers,
                 )
                 from ai_native_storage import (
                     ApprovalAuthority,
@@ -566,7 +570,6 @@ def main() -> int:
                     provider,
                     operation_source=operation_source,
                 )
-                from ai_native_workspace import WorkspaceRuntime
                 from ai_native_turns import (
                     CapabilityCandidateRouter,
                     CapabilityDescriptor,
@@ -575,6 +578,7 @@ def main() -> int:
                     SemanticCapabilitySelector,
                     TurnRouter,
                 )
+                from ai_native_workspace import WorkspaceRuntime
 
                 operation_definitions = operation_source()
                 capability_descriptors = tuple(
@@ -623,6 +627,21 @@ def main() -> int:
                     default_status=model_status,
                     api_models=api_models,
                 )
+                from .context_settings import ContextSettings
+
+                context_settings = ContextSettings(
+                    args.memory_database.with_suffix(".context.sqlite3"),
+                    workspace_controller, provider,
+                    usage_provider=lambda: max(
+                        workspace_controller.context_usage(),
+                        attachment_controller.context_usage(
+                            context_tokens=provider.context_tokens,
+                            max_output_tokens=provider.max_output_tokens,
+                        ) if attachment_controller is not None else 0,
+                    ),
+                    initial_tokens=args.intent_context_tokens,
+                    apply_local=provider.local.apply_context_window,
+                )
                 def selected_model_readiness():
                     selected = workspace_models.status()
                     if selected.get("provider") == "api":
@@ -643,9 +662,11 @@ def main() -> int:
                                 f"module {provider_info.module_id} does not declare "
                                 f"required policy scopes for {capability}: {sorted(missing)}"
                             )
-            from .web import WebReadingController
-            from .ocr import OcrController
             from ai_native_ocr import OcrEngine
+
+            from .attachments import AttachmentController
+            from .ocr import OcrController
+            from .web import WebReadingController
 
             web_controller = WebReadingController(
                 args.memory_database.with_suffix(".web.sqlite3"),
@@ -663,6 +684,22 @@ def main() -> int:
                 available=lambda: "documents.ocr.extract" in registry.available_capabilities(),
                 recover=False,
             )
+            attachment_controller = AttachmentController(
+                args.memory_database.with_suffix(".attachments.sqlite3"),
+                engine=OcrEngine(
+                    tesseract=os.environ.get("AI_NATIVE_OCR_TESSERACT", "tesseract"),
+                    pdftoppm=os.environ.get("AI_NATIVE_OCR_PDFTOPPM", "pdftoppm"),
+                    tessdata_dir=os.environ.get("AI_NATIVE_OCR_TESSDATA_DIR"),
+                    allow_text=True,
+                ),
+                allowed_roots=(Path.home(),),
+                available=lambda: "documents.ocr.extract" in registry.available_capabilities(),
+                recover=False,
+            )
+            if workspace_controller is not None:
+                workspace_controller.document_answer = lambda source_id, question, *, transport_context: attachment_controller.answer(
+                    workspace_controller, source_id, question, transport_context=transport_context
+                )
             application = QueryRuntimeApplication(
                 query_service,
                 scheduler_status=lambda: manager.health_details("storage.watch"),
@@ -680,6 +717,8 @@ def main() -> int:
                 workspace_models=workspace_models,
                 web_controller=web_controller,
                 ocr_controller=ocr_controller,
+                attachment_controller=attachment_controller,
+                context_settings=context_settings,
                 ollama_provider_status=ollama_provider_status,
                 ollama_provider_decision=ollama_provider_decision,
                 software_snapshot=software_snapshot,
@@ -714,6 +753,7 @@ def main() -> int:
             if software_module_id is not None:
                 manager.invoke(software_module_id, "activate", timeout=15)
             ocr_controller.activate()
+            attachment_controller.activate()
             # Recovery is deliberately delayed until this process has acquired
             # the unique runtime transport. A losing second instance must not
             # mark the active daemon's tasks as interrupted.
@@ -740,10 +780,12 @@ def main() -> int:
         finally:
             if server is not None:
                 server.server_close()
-            if ocr_controller is not None:
-                ocr_controller.close()
             if workspace_controller is not None:
                 workspace_controller.close()
+            if ocr_controller is not None:
+                ocr_controller.close()
+            if attachment_controller is not None:
+                attachment_controller.close()
             manager.stop_all()
         return 0
     if not args.demo:

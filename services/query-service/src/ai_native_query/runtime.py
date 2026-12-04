@@ -7,8 +7,6 @@ from dataclasses import asdict, is_dataclass
 from typing import Callable, Protocol
 from uuid import UUID, uuid4
 
-from .contracts import ContentMatch, DocumentQuery, QueryResult, SearchMode, SearchPage
-from .service import QueryService
 from ai_native_permissions import (
     CapabilityInvocation,
     ExecutionContext,
@@ -18,6 +16,9 @@ from ai_native_permissions import (
     builtin_policies,
 )
 from ai_native_storage import PermissionLevel, SortOrder
+
+from .contracts import ContentMatch, DocumentQuery, QueryResult, SearchMode, SearchPage
+from .service import QueryService
 
 
 class IntentPipeline(Protocol):
@@ -113,6 +114,8 @@ class QueryRuntimeApplication:
         workspace_models: WorkspaceModelController | None = None,
         web_controller: WebController | None = None,
         ocr_controller: OcrController | None = None,
+        attachment_controller: object | None = None,
+        context_settings: object | None = None,
         ollama_provider_status: Callable[[], dict[str, object]] | None = None,
         ollama_provider_decision: Callable[[dict[str, object]], dict[str, object]]
         | None = None,
@@ -147,6 +150,8 @@ class QueryRuntimeApplication:
         self.workspace_models = workspace_models
         self.web_controller = web_controller
         self.ocr_controller = ocr_controller
+        self.attachment_controller = attachment_controller
+        self.context_settings = context_settings
         self.ollama_provider_status_callback = ollama_provider_status
         self.ollama_provider_decision_callback = ollama_provider_decision
         self.software_snapshot_callback = software_snapshot
@@ -196,6 +201,8 @@ class QueryRuntimeApplication:
             capabilities.extend(("workspace.messages.read", "workspace.runs.read"))
         if self.workspace_controller is not None:
             capabilities.extend(("workspace.submit", "workspace.approval.respond"))
+        if self.context_settings is not None:
+            capabilities.extend(("workspace.context.status", "workspace.context.update", "workspace.context.compress"))
         if self.workspace_models is not None:
             capabilities.extend(("workspace.models.read", "workspace.model.select"))
             if getattr(self.workspace_models, "api_models", None) is not None:
@@ -204,6 +211,8 @@ class QueryRuntimeApplication:
             capabilities.extend(("web.settings", "web.page.read", "web.source.ask"))
         if self.ocr_controller is not None:
             capabilities.extend(("ocr.settings", "ocr.prepare", "ocr.start", "ocr.status", "ocr.cancel", "ocr.ask"))
+        if self.attachment_controller is not None:
+            capabilities.extend(("attachments.prepare", "attachments.status", "attachments.cancel", "attachments.active", "attachments.clear"))
         if self.model_catalog_callback is not None:
             capabilities.append("models.catalog.read")
         if self.model_decision_callback is not None:
@@ -941,6 +950,25 @@ class QueryRuntimeApplication:
             raise ValueError("unknown OCR operation")
         return getattr(self.ocr_controller, operation)(payload, transport_context=transport_context)
 
+    def context_operation(self, operation: str, payload: dict[str, object]) -> dict[str, object]:
+        if self.context_settings is None:
+            raise RuntimeError("context_settings_unavailable")
+        if operation == "status" and not payload:
+            return self.context_settings.status()
+        if operation == "update":
+            return self.context_settings.configure(payload)
+        if operation == "compress" and not payload:
+            self.workspace_controller.compress_context()
+            return self.context_settings.status()
+        raise ValueError("invalid context operation")
+
+    def attachment_operation(self, operation: str, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]:
+        if self.attachment_controller is None:
+            raise RuntimeError("attachments_unavailable")
+        if operation not in {"prepare", "status", "cancel", "active", "clear"}:
+            raise ValueError("unknown attachment operation")
+        return getattr(self.attachment_controller, operation)(payload, transport_context=transport_context)
+
     def web_operation(self, operation: str, payload: dict[str, object], *, transport_context: TransportContext) -> dict[str, object]:
         if self.web_controller is None:
             raise RuntimeError("web_unavailable")
@@ -1116,6 +1144,27 @@ class QueryRuntimeApplication:
         entries = payload["attachments"]
         if not isinstance(entries, list) or len(entries) > 8:
             raise ValueError("attachments must be a bounded list")
+        if len(entries) == 1 and isinstance(entries[0], dict) and set(entries[0]) == {"source_id"}:
+            source_id = entries[0]["source_id"]
+            try:
+                if not isinstance(source_id, str) or str(UUID(source_id)) != source_id:
+                    raise ValueError("invalid source_id")
+            except (ValueError, AttributeError):
+                raise ValueError("invalid source_id") from None
+            if self.attachment_controller is None:
+                raise RuntimeError("attachments_unavailable")
+            source = self.attachment_controller.resolve(source_id, transport_context=transport_context)
+            run = self.workspace_controller.submit(
+                text, transport_context=transport_context,
+                attachments=(WorkspaceAttachment("document", source.source_name[:200], source_id),),
+            )
+            # The run is already accepted. Expiry or removal in this narrow
+            # window must not turn an accepted submission into an HTTP failure.
+            try:
+                self.attachment_controller.set_active(source_id, transport_context=transport_context)
+            except RuntimeError:
+                pass
+            return run
         if any(
             not isinstance(item, dict) or set(item) != {"kind", "name"}
             for item in entries

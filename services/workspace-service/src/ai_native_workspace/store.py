@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import os
 import json
+import os
 import sqlite3
 from collections.abc import Callable
 from contextlib import contextmanager
@@ -13,17 +13,16 @@ from threading import RLock
 from uuid import UUID, uuid4
 
 from .contracts import (
+    TERMINAL_STAGES,
     MessageKind,
     MessageRole,
     MessageSource,
-    TERMINAL_STAGES,
     WorkspaceMessage,
     WorkspaceRun,
     WorkspaceRunNotFound,
     WorkspaceStage,
     WorkspaceTransitionError,
 )
-
 
 _SCHEMA = """
 PRAGMA foreign_keys = ON;
@@ -66,6 +65,12 @@ CREATE INDEX IF NOT EXISTS workspace_events_by_run
 CREATE TABLE IF NOT EXISTS workspace_clarifications (
     principal TEXT PRIMARY KEY,
     message_id TEXT NOT NULL REFERENCES workspace_messages(message_id) ON DELETE CASCADE,
+    payload TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS workspace_context_memory (
+    id INTEGER PRIMARY KEY CHECK(id=1),
+    revision INTEGER NOT NULL,
     payload TEXT NOT NULL,
     expires_at TEXT NOT NULL
 );
@@ -402,6 +407,52 @@ class WorkspaceStore:
             ).fetchall()
         return tuple(self._message(row) for row in reversed(rows))
 
+    def context_memory(self):
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT revision,payload FROM workspace_context_memory WHERE id=1 AND expires_at > ?",
+                (self._timestamp(self._now()),),
+            ).fetchone()
+        return {"revision": row[0], **json.loads(row[1])} if row else {"revision": 0, "records": [], "covered": []}
+
+    def context_messages(self):
+        """All retained evidence for compression, without the UI pagination cap."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM workspace_messages WHERE expires_at > ? ORDER BY created_at,rowid",
+                (self._timestamp(self._now()),),
+            ).fetchall()
+        return tuple(self._message(row) for row in rows)
+
+    def save_context_memory(self, memory, *, expected_revision):
+        """Atomic compare-and-swap. Expiry cannot outlive the quoted messages."""
+        with self._transaction() as connection:
+            now = self._timestamp(self._now())
+            row = connection.execute(
+                "SELECT revision FROM workspace_context_memory WHERE id=1 AND expires_at > ?", (now,),
+            ).fetchone()
+            if (row[0] if row else 0) != expected_revision:
+                raise ValueError("context_memory_changed")
+            expiries = []
+            sources = {}
+            for identifier in memory["covered"]:
+                source = self._message_row(connection, identifier)
+                if source["expires_at"] <= now:
+                    raise ValueError("context_source_expired")
+                sources[identifier] = source
+                expiries.append(source["expires_at"])
+            for record in memory["records"]:
+                source = sources.get(record["source_id"])
+                if (source is None or record["quote"] not in source["content"]
+                        or record["role"] != source["role"] or record["kind"] != source["kind"]):
+                    raise ValueError("context_invalid_evidence")
+            if not expiries:
+                raise ValueError("context_nothing_to_compress")
+            connection.execute(
+                "INSERT OR REPLACE INTO workspace_context_memory VALUES(1,?,?,?)",
+                (expected_revision + 1, json.dumps(memory, ensure_ascii=False), min(expiries)),
+            )
+
     def run(self, run_id: str) -> WorkspaceRun:
         with self._connect() as connection:
             return self._run(self._run_row(connection, run_id))
@@ -431,6 +482,7 @@ class WorkspaceStore:
         now = self._timestamp(current)
         run_cutoff = self._timestamp(current - timedelta(hours=self.retention_hours))
         with self._transaction() as connection:
+            connection.execute("DELETE FROM workspace_context_memory WHERE expires_at <= ?", (now,))
             messages = connection.execute(
                 "DELETE FROM workspace_messages WHERE expires_at <= ?", (now,)
             ).rowcount

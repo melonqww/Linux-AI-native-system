@@ -471,7 +471,7 @@ class OllamaProviderTests(unittest.TestCase):
             "",
             history=tuple(
                 ModelHistoryMessage("user", character * 3_000)
-                for character in ("а", "б", "в")
+                for character in ("а",) * 90
             ),
         )
         with patch("ai_native_intents.ollama._open_loopback") as transport:
@@ -479,7 +479,7 @@ class OllamaProviderTests(unittest.TestCase):
                 OllamaModelProvider().respond_chat(request)
         transport.assert_not_called()
 
-    def test_chat_rejects_more_than_twelve_history_messages_before_network(self):
+    def test_chat_rejects_more_than_500_history_messages_before_network(self):
         base = model_request("Продолжим?")
         request = ModelRequest(
             base.user_text,
@@ -489,7 +489,7 @@ class OllamaProviderTests(unittest.TestCase):
             "",
             history=tuple(
                 ModelHistoryMessage("user", f"Сообщение {index}")
-                for index in range(13)
+                for index in range(501)
             ),
         )
         with patch("ai_native_intents.ollama._open_loopback") as transport:

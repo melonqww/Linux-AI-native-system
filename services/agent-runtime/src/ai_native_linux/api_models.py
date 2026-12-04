@@ -72,6 +72,7 @@ class ModelProviderSwitch:
         self.local = local
         self.active = local
         self.selection = local.model
+        self.context_policy = None
 
     @property
     def model(self):
@@ -88,6 +89,11 @@ class ModelProviderSwitch:
         self.selection = identity
 
     def __getattr__(self, name):
+        if name == "context_tokens":
+            policy = self.__dict__.get("context_policy")
+            return policy.context_tokens if policy is not None else self.local.context_tokens
+        if name == "max_output_tokens":
+            return getattr(self.local, "max_output_tokens", 768)
         if callable(self.active):
             try:
                 provider = self.active()
@@ -97,6 +103,9 @@ class ModelProviderSwitch:
                 raise IntentProviderUnavailableError("api_model_unavailable") from None
         else:
             provider = self.active
+        if self.context_policy is not None:
+            provider.context_policy = self.context_policy
+            provider.context_tokens = self.context_policy.context_tokens
         return getattr(provider, name)
 
 

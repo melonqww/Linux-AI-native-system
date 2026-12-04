@@ -1,0 +1,230 @@
+{
+  "date": "2026-12-04",
+  "status": "experimental_not_ready_for_automatic_use",
+  "host": "Windows",
+  "gpu": "NVIDIA GeForce RTX 4060 Ti 8 GiB",
+  "fixture": "synthetic no-progress mixed Russian/English conversation",
+  "unit_tests_passed": 14,
+  "seed": 7,
+  "repetitions_per_case": 1,
+  "cases": [
+    {
+      "model": "qwen3.5:2b",
+      "model_details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "2.3B",
+        "quantization_level": "Q8_0"
+      },
+      "window": 16384,
+      "raw_input_tokens": 13254,
+      "input_window_fraction": 0.8089599609375,
+      "facts_retained": 12,
+      "facts_total": 12,
+      "missing": [],
+      "obsolete_claims": 0,
+      "extra_claims": 0,
+      "accepted": true,
+      "summary_seconds": 2.3802632999995694,
+      "system_seconds": 3.550000019458821e-05,
+      "system_removed_fraction_bytes": 0.0,
+      "memory_tokens": 297,
+      "original_recall_correct": 8,
+      "compressed_recall_correct": 8,
+      "peak_summed_rss_gib": 2.2170982360839844,
+      "peak_gpu_device_gib": 4.3798828125,
+      "model_allocated_vram_gib": 2.405361325480044,
+      "script_sha256_at_run": "2934ba5f86ebc0c0727bc5680103040b2b4c2b00182bec75079171ba8e016082",
+      "model_digest": "324d162be6ca5629ae4517c8710434d0bd2d665bc94dbad46e9af8fbf8a2f0df",
+      "ollama_version": "0.34.4",
+      "source_report": "context-compression-2b-conversation-v4.json"
+    },
+    {
+      "model": "qwen3.5:2b",
+      "model_details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "2.3B",
+        "quantization_level": "Q8_0"
+      },
+      "window": 32768,
+      "raw_input_tokens": 25692,
+      "input_window_fraction": 0.7840576171875,
+      "facts_retained": 10,
+      "facts_total": 12,
+      "missing": [
+        "copies",
+        "layout"
+      ],
+      "obsolete_claims": 0,
+      "extra_claims": 10,
+      "accepted": false,
+      "summary_seconds": 4.489123599999402,
+      "system_seconds": 5.109999983687885e-05,
+      "system_removed_fraction_bytes": 0.0,
+      "memory_tokens": 2471,
+      "original_recall_correct": 8,
+      "compressed_recall_correct": null,
+      "peak_summed_rss_gib": 2.21746826171875,
+      "peak_gpu_device_gib": 4.5986328125,
+      "model_allocated_vram_gib": 2.624111325480044,
+      "script_sha256_at_run": "2934ba5f86ebc0c0727bc5680103040b2b4c2b00182bec75079171ba8e016082",
+      "model_digest": "324d162be6ca5629ae4517c8710434d0bd2d665bc94dbad46e9af8fbf8a2f0df",
+      "ollama_version": "0.34.4",
+      "source_report": "context-compression-2b-conversation-v4.json"
+    },
+    {
+      "model": "qwen3.5:2b",
+      "model_details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "2.3B",
+        "quantization_level": "Q8_0"
+      },
+      "window": 65536,
+      "raw_input_tokens": 52140,
+      "input_window_fraction": 0.79559326171875,
+      "facts_retained": 10,
+      "facts_total": 12,
+      "missing": [
+        "language",
+        "project"
+      ],
+      "obsolete_claims": 0,
+      "extra_claims": 0,
+      "accepted": false,
+      "summary_seconds": 8.958837099999982,
+      "system_seconds": 0.00010999999994965037,
+      "system_removed_fraction_bytes": 0.0,
+      "memory_tokens": 257,
+      "original_recall_correct": 8,
+      "compressed_recall_correct": null,
+      "peak_summed_rss_gib": 3.0253219604492188,
+      "peak_gpu_device_gib": 5.0361328125,
+      "model_allocated_vram_gib": 3.061611325480044,
+      "script_sha256_at_run": "2934ba5f86ebc0c0727bc5680103040b2b4c2b00182bec75079171ba8e016082",
+      "model_digest": "324d162be6ca5629ae4517c8710434d0bd2d665bc94dbad46e9af8fbf8a2f0df",
+      "ollama_version": "0.34.4",
+      "source_report": "context-compression-2b-conversation-v4.json"
+    },
+    {
+      "model": "qwen3.5:4b",
+      "model_details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "4.7B",
+        "quantization_level": "Q4_K_M"
+      },
+      "window": 16384,
+      "raw_input_tokens": 13254,
+      "input_window_fraction": 0.8089599609375,
+      "facts_retained": 12,
+      "facts_total": 12,
+      "missing": [],
+      "obsolete_claims": 1,
+      "extra_claims": 1,
+      "accepted": false,
+      "summary_seconds": 5.060239200000069,
+      "system_seconds": 4.2499999835854396e-05,
+      "system_removed_fraction_bytes": 0.0,
+      "memory_tokens": 321,
+      "original_recall_correct": 8,
+      "compressed_recall_correct": null,
+      "peak_summed_rss_gib": 3.3560409545898438,
+      "peak_gpu_device_gib": 5.3642578125,
+      "model_allocated_vram_gib": 3.378066404722631,
+      "script_sha256_at_run": "2934ba5f86ebc0c0727bc5680103040b2b4c2b00182bec75079171ba8e016082",
+      "model_digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+      "ollama_version": "0.34.4",
+      "source_report": "context-compression-4b-conversation-v4.json"
+    },
+    {
+      "model": "qwen3.5:4b",
+      "model_details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "4.7B",
+        "quantization_level": "Q4_K_M"
+      },
+      "window": 32768,
+      "raw_input_tokens": 25692,
+      "input_window_fraction": 0.7840576171875,
+      "facts_retained": 12,
+      "facts_total": 12,
+      "missing": [],
+      "obsolete_claims": 2,
+      "extra_claims": 2,
+      "accepted": false,
+      "summary_seconds": 9.665962699999909,
+      "system_seconds": 6.099999973230297e-05,
+      "system_removed_fraction_bytes": 0.0,
+      "memory_tokens": 337,
+      "original_recall_correct": 8,
+      "compressed_recall_correct": null,
+      "peak_summed_rss_gib": 3.8471717834472656,
+      "peak_gpu_device_gib": 5.8955078125,
+      "model_allocated_vram_gib": 3.909316404722631,
+      "script_sha256_at_run": "2934ba5f86ebc0c0727bc5680103040b2b4c2b00182bec75079171ba8e016082",
+      "model_digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+      "ollama_version": "0.34.4",
+      "source_report": "context-compression-4b-conversation-v4.json"
+    },
+    {
+      "model": "qwen3.5:4b",
+      "model_details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen35",
+        "families": [
+          "qwen35"
+        ],
+        "parameter_size": "4.7B",
+        "quantization_level": "Q4_K_M"
+      },
+      "window": 65536,
+      "raw_input_tokens": 52140,
+      "input_window_fraction": 0.79559326171875,
+      "facts_retained": 11,
+      "facts_total": 12,
+      "missing": [
+        "language"
+      ],
+      "obsolete_claims": 1,
+      "extra_claims": 1,
+      "accepted": false,
+      "summary_seconds": 22.36151080000036,
+      "system_seconds": 0.00011579999954847153,
+      "system_removed_fraction_bytes": 0.0,
+      "memory_tokens": 298,
+      "original_recall_correct": 8,
+      "compressed_recall_correct": null,
+      "peak_summed_rss_gib": 5.983299255371094,
+      "peak_gpu_device_gib": 7.0556640625,
+      "model_allocated_vram_gib": 4.971816404722631,
+      "script_sha256_at_run": "2934ba5f86ebc0c0727bc5680103040b2b4c2b00182bec75079171ba8e016082",
+      "model_digest": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+      "ollama_version": "0.34.4",
+      "source_report": "context-compression-4b-conversation-v4.json"
+    }
+  ]
+}

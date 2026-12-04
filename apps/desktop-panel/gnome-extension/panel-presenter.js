@@ -208,6 +208,26 @@ export function securityPresentation(snapshot) {
             style,
         };
     });
+    const engine = module.engine;
+    if (engine && typeof engine === 'object') {
+        const version = typeof engine.version === 'string' && /^[A-Za-z0-9.+_-]{1,32}$/.test(engine.version)
+            ? engine.version : null;
+        const database = typeof engine.signature_version === 'string' && /^[0-9]{1,12}$/.test(engine.signature_version)
+            ? engine.signature_version : null;
+        const date = typeof engine.signature_date === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(engine.signature_date)
+            ? engine.signature_date : null;
+        const status = engine.state === 'available' ? t('Доступен')
+            : engine.state === 'not_configured' ? t('Не настроен')
+            : engine.state === 'unavailable' ? t('Недоступен') : t('Нет данных');
+        const freshness = engine.signature_state === 'stale' ? t('База устарела')
+            : engine.signature_state === 'recent' ? t('Дата базы недавняя') : t('Актуальность базы неизвестна');
+        const details = [version ? t`Версия: ${version}` : t('Версия неизвестна'),
+            database ? t`База: ${database}` : t('Версия базы неизвестна'),
+            date ? t`Дата базы: ${date}` : t('Дата базы неизвестна'), freshness];
+        checks.push({title: 'ClamAV', detail: details.join(' · '), status,
+            style: engine.state === 'available' && engine.signature_state === 'recent' ? 'connected'
+                : engine.state === 'unavailable' || engine.signature_state === 'stale' ? 'error' : 'neutral'});
+    }
     const findings = safeArray(snapshot?.findings?.findings).slice(0, 10).map(item => ({
         findingId: Number.isInteger(item?.finding_id) ? item.finding_id : null,
         title: safeText(item?.classification, t('Подозрительный файл')),

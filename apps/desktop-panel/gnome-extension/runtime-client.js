@@ -206,8 +206,8 @@ export class RuntimeClient {
         });
     }
 
-    workspaceSubmit(text) {
-        return this.request('POST', '/v1/workspace/submit', {text});
+    workspaceSubmit(text, attachments = []) {
+        return this.request('POST', '/v1/workspace/submit', attachments.length ? {text, attachments} : {text});
     }
 
     workspaceRun(runId) {

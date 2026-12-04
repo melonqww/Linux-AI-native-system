@@ -1,10 +1,9 @@
 import os
-from pathlib import Path
-import socket
 import stat
 import struct
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from ai_native_security import ClamdUnixSocketDetector
@@ -139,6 +138,87 @@ class ClamdUnixSocketDetectorTests(unittest.TestCase):
                         DetectorError, "detector_protocol_error"
                     ):
                         session.finish()
+
+    def test_health_probes_ping_and_version_with_authenticated_peers(self) -> None:
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc)
+        version = now.strftime("ClamAV 1.4.2/12345/%a %b %d %H:%M:%S %Y").encode() + b"\x00"
+        ping, reply = _FakeSocket(b"PONG\x00"), _FakeSocket(version)
+        detector, _, socket_patch, lstat_patch, link_patch = self._begin(ping)
+        with socket_patch, lstat_patch, link_patch:
+            with mock.patch("ai_native_security.detectors.socket.socket", side_effect=[ping, reply]):
+                health = detector.health()
+        self.assertEqual(health["state"], "available")
+        self.assertEqual(health["version"], "1.4.2")
+        self.assertEqual(health["signature_version"], "12345")
+        self.assertEqual(health["signature_date"], now.date().isoformat())
+        self.assertEqual(health["signature_state"], "recent")
+        self.assertEqual(ping.sent, [b"zPING\x00"])
+        self.assertEqual(reply.sent, [b"zVERSION\x00"])
+        self.assertTrue(ping.closed and reply.closed)
+
+    def test_health_rejects_untrusted_and_bad_protocol(self) -> None:
+        for reply, uid, reason in [(b"PONG\x00", 999, "detector_identity_rejected"),
+                                   (b"bad\x00", 123, "detector_protocol_error"),
+                                   (b"x" * 5000, 123, "detector_protocol_error")]:
+            with self.subTest(reason=reason, length=len(reply)):
+                fake = _FakeSocket(reply, uid=uid)
+                detector, _, socket_patch, lstat_patch, link_patch = self._begin(fake)
+                with socket_patch, lstat_patch, link_patch:
+                    health = detector.health()
+                self.assertEqual(health["state"], "unknown")
+                self.assertEqual(health["reason_code"], reason)
+                self.assertTrue(fake.closed)
+                if uid == 999:
+                    self.assertEqual(fake.sent, [])
+
+    def test_health_rejects_malformed_version_without_exposing_it(self) -> None:
+        ping, reply = _FakeSocket(b"PONG\x00"), _FakeSocket(b"/private/path\x00")
+        detector, _, socket_patch, lstat_patch, link_patch = self._begin(ping)
+        with socket_patch, lstat_patch, link_patch, mock.patch("ai_native_security.detectors.socket.socket", side_effect=[ping, reply]):
+            health = detector.health()
+        self.assertEqual(health["reason_code"], "detector_protocol_error")
+        self.assertIsNone(health["version"])
+        self.assertNotIn("private", repr(health))
+
+    def test_health_timeout_and_unavailable_are_normalized(self) -> None:
+        fake = _FakeSocket(b"")
+        detector, _, socket_patch, lstat_patch, link_patch = self._begin(fake)
+        with socket_patch, lstat_patch, link_patch, mock.patch.object(fake, "recv", side_effect=TimeoutError()):
+            self.assertEqual(detector.health()["reason_code"], "detector_timeout")
+        with socket_patch, lstat_patch, link_patch, mock.patch.object(fake, "connect", side_effect=ConnectionRefusedError()):
+            self.assertEqual(detector.health()["state"], "unavailable")
+
+    def test_version_dates_are_validated_and_staleness_is_explicit(self) -> None:
+        for version, expected_date, expected_state in [
+            (b"ClamAV 1.4.2/123/Mon Jan 01 00:00:00 2024\x00", "2024-01-01", "stale"),
+            (b"ClamAV 1.4.2/123/Fri Jan 01 00:00:00 2100\x00", "2100-01-01", "unknown"),
+            (b"ClamAV 1.4.2/123/Mon Feb 31 00:00:00 2024\x00", None, "unknown"),
+            (b"ClamAV 1.4.2\x00", None, "unknown"),
+        ]:
+            with self.subTest(version=version):
+                ping, reply = _FakeSocket(b"PONG\x00"), _FakeSocket(version)
+                detector, _, socket_patch, lstat_patch, link_patch = self._begin(ping)
+                with socket_patch, lstat_patch, link_patch, mock.patch("ai_native_security.detectors.socket.socket", side_effect=[ping, reply]):
+                    health = detector.health()
+                self.assertEqual(health["state"], "available")
+                self.assertEqual(health["signature_date"], expected_date)
+                self.assertEqual(health["signature_state"], expected_state)
+
+    def test_health_uses_injected_clock_and_custom_freshness_threshold(self) -> None:
+        from datetime import datetime, timezone
+        ping = _FakeSocket(b"PONG\x00")
+        reply = _FakeSocket(b"ClamAV 1.4.2/123/Mon Jan 01 12:00:00 2024\x00")
+        detector, _, socket_patch, lstat_patch, link_patch = self._begin(ping)
+        from dataclasses import replace
+        detector = replace(detector, signature_max_age_days=1,
+                           now_fn=lambda: datetime(2024, 1, 2, 13, tzinfo=timezone.utc))
+        with socket_patch, lstat_patch, link_patch, mock.patch("ai_native_security.detectors.socket.socket", side_effect=[ping, reply]):
+            self.assertEqual(detector.health()["signature_state"], "stale")
+        ping, reply = _FakeSocket(b"PONG\x00"), _FakeSocket(b"ClamAV 1.4.2/123/Mon Jan 01 12:00:00 2024\x00")
+        detector = replace(detector, now_fn=lambda: datetime(2024, 1, 1, 11, tzinfo=timezone.utc))
+        with socket_patch, lstat_patch, link_patch, mock.patch("ai_native_security.detectors.socket.socket", side_effect=[ping, reply]):
+            self.assertEqual(detector.health()["signature_state"], "unknown")
 
     def test_configuration_requires_absolute_path_and_peer_allowlist(self) -> None:
         with self.assertRaisesRegex(ValueError, "invalid_clamd_socket_path"):

@@ -35,7 +35,7 @@ if command -v gnome-extensions >/dev/null 2>&1; then
     sleep 1
 fi
 
-panel_files=(metadata.json extension.js runtime-client.js panel-presenter.js web-settings.js ocr-settings.js api-settings.js i18n.js language-catalogs.js source-evidence.js stylesheet.css)
+panel_files=(metadata.json extension.js runtime-client.js panel-presenter.js web-settings.js ocr-settings.js api-settings.js i18n.js language-catalogs.js source-evidence.js chat-attachments.js active-document.js context-settings.js stylesheet.css)
 for panel_file in "${panel_files[@]}"; do
     cp "${SCRIPT_DIR}/${panel_file}" "${TARGET_DIR}/${panel_file}"
     if ! cmp -s "${SCRIPT_DIR}/${panel_file}" "${TARGET_DIR}/${panel_file}"; then

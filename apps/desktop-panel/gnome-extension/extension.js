@@ -14,6 +14,9 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {RuntimeClient, RuntimeRequestError} from './runtime-client.js';
 import {createWebSettings} from './web-settings.js';
 import {createOcrSettings} from './ocr-settings.js';
+import {createChatAttachments} from './chat-attachments.js';
+import {createActiveDocument} from './active-document.js';
+import {createContextSettings} from './context-settings.js';
 import {createApiSettings} from './api-settings.js';
 import {
     approvalPresentation,
@@ -166,6 +169,9 @@ class ChatView extends St.BoxLayout {
         this._onTaskLedger = onTaskLedger;
         this._onOpenSettings = onOpenSettings;
         this._busy = false;
+        this._compressionBusy = false;
+        this._contextPollSourceId = 0;
+        this._contextPollInFlight = false;
         this._modelSelectionInFlight = false;
         this._modelSelectionGeneration = 0;
         this._modelDialog = null;
@@ -184,6 +190,9 @@ class ChatView extends St.BoxLayout {
         this._baseModelPromptShown = false;
         this.connect('destroy', () => {
             this._disposed = true;
+            if (this._contextPollSourceId) GLib.Source.remove(this._contextPollSourceId);
+            this._attachments?.destroy();
+            this._activeDocument?.destroy();
             this._modelDialog?.close();
             this._modelDialog = null;
             if (this._workspacePollSourceId) {
@@ -215,7 +224,18 @@ class ChatView extends St.BoxLayout {
         // compact link when the runtime says that a dependency is missing.
 
         this._composer = this._buildComposer();
+        this._contextNotice = new St.Label({text: '', style_class: 'ai-context-progress', x_expand: true});
+        this._contextNotice.clutter_text.line_wrap = true;
+        this._contextNotice.hide();
+        this.add_child(this._contextNotice);
         this.add_child(this._composer);
+        this._contextPollSourceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+            if (this._disposed) return GLib.SOURCE_REMOVE;
+            this._pollContextState();
+            return GLib.SOURCE_CONTINUE;
+        });
+        this._pollContextState();
+        this._activeDocument.load();
         GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             this._loadWorkspace();
             this._loadInferenceLifecycle();
@@ -716,6 +736,19 @@ class ChatView extends St.BoxLayout {
             style_class: 'ai-composer',
             x_expand: true,
         });
+        this._attachments = createChatAttachments({
+            runtime: this._runtime,
+            chooseFile: async () => {
+                const uri = await chooseLocalSecurityTarget(false, t('Выберите файл'), true);
+                if (!uri || !uri.startsWith('file://')) return null;
+                return Gio.File.new_for_uri(uri).get_path();
+            },
+            onChanged: () => { if (this._send && !this._disposed) this._setBusy(null, this._busy); },
+        });
+        composer.add_child(this._attachments.actor);
+        this._activeDocument = createActiveDocument({runtime: this._runtime,
+            onChanged: () => { if (this._send && !this._disposed) this._setBusy(null, this._busy); }});
+        composer.add_child(this._activeDocument.actor);
         const entry = new St.Entry({
             style_class: 'ai-entry',
             hint_text: t('Сообщение для вашего ИИ'),
@@ -783,6 +816,10 @@ class ChatView extends St.BoxLayout {
         keepEntryAtEnd();
 
         const actions = new St.BoxLayout({style_class: 'ai-composer-actions', x_expand: true});
+        this._attach = new St.Button({label: '+', style_class: 'ai-attach', can_focus: true,
+            accessible_name: t('Прикрепить файл')});
+        this._attach.connect('clicked', () => this._attachments.addFromPicker());
+        actions.add_child(this._attach);
 
         const modelControl = new St.Widget({
             style_class: 'ai-model-control',
@@ -995,22 +1032,34 @@ class ChatView extends St.BoxLayout {
     }
 
     async _submitEntry(entry) {
-        const text = entry.get_text().trim();
-        if (!text || this._busy || this._modelSelectionInFlight)
+        const draft = entry.get_text().trim();
+        if (this._busy || this._compressionBusy || this._modelSelectionInFlight || !this._attachments.canSubmit() || !this._activeDocument.canSubmit())
             return;
-        this._append(this._user(text));
-        entry.set_text('');
+        const newAttachments = this._attachments.takeForSubmit();
+        const newSourceName = this._attachments.sourceName();
+        const attachments = newAttachments.length ? newAttachments : this._activeDocument.sources();
+        if (!draft && !attachments.length)
+            return;
+        const text = draft || t('Кратко изложи содержимое вложенного файла.');
         this._setBusy(entry, true);
         try {
-            const run = await this._runtime.workspaceSubmit(text);
+            const run = await this._runtime.workspaceSubmit(text, attachments);
             if (this._disposed)
                 return;
+            if (newAttachments.length) {
+                this._activeDocument.activate(newAttachments[0].source_id, newSourceName);
+                this._attachments.commitSubmitted();
+            }
+            this._append(this._user(text));
+            entry.set_text('');
             this._workspaceRunId = run.run_id;
             this._rememberWorkspaceRun(run);
             this._workspacePollErrorShown = false;
             this._startWorkspacePolling(entry);
         } catch (error) {
             if (!this._disposed) {
+                if (newAttachments.length) this._activeDocument.reconcile(newAttachments[0].source_id);
+                else if (error?.code === 'ocr_source_unavailable') this._activeDocument.load();
                 this._append(this._workspaceErrorNotice(this._friendlyError(error)));
                 this._setBusy(entry, false);
             }
@@ -1243,10 +1292,31 @@ class ChatView extends St.BoxLayout {
         });
     }
 
+    async _pollContextState() {
+        if (this._disposed || this._contextPollInFlight) return;
+        this._contextPollInFlight = true;
+        try {
+            const status = await this._runtime.request('POST', '/v1/workspace/context/status', {});
+            if (this._disposed) return;
+            this._compressionBusy = status.compression?.state === 'running';
+            const failed = status.compression?.state === 'failed';
+            this._contextNotice.text = this._compressionBusy
+                ? t('Идёт сжатие контекста. Это может занять несколько минут.')
+                : failed ? t('Не удалось сжать контекст. Прежняя история сохранена.') : '';
+            this._contextNotice.visible = this._compressionBusy || failed;
+            this._setBusy(null, this._busy);
+        } catch (_) {
+            // Keep a known reservation until the server confirms completion.
+        } finally { this._contextPollInFlight = false; }
+    }
+
     _setBusy(entry, busy) {
         this._busy = busy;
-        const enabled = !busy && !this._modelSelectionInFlight;
-        this._send.reactive = enabled;
+        const enabled = !busy && !this._compressionBusy && !this._modelSelectionInFlight;
+        this._attachments.setBusy(!enabled);
+        this._activeDocument.setBusy(!enabled);
+        this._send.reactive = enabled && this._attachments.canSubmit() && this._activeDocument.canSubmit();
+        this._attach.reactive = enabled && !this._attachments.hasAttachment() && !this._attachments.isBusy();
         this._modelButton.reactive = enabled;
         const target = entry ?? this._entry;
         if (target) {
@@ -1547,6 +1617,7 @@ class SettingsView extends St.Widget {
             () => this._openApiModels(),
         ));
         this._content.add_child(models);
+        this._content.add_child(createContextSettings({runtime: this._runtime}));
 
         const documents = this._card(t('Документы'));
         documents.add_child(this._navigationRow(
@@ -2775,7 +2846,7 @@ function unpackPortalValue(value) {
     return value instanceof GLib.Variant ? value.deep_unpack() : value;
 }
 
-function chooseLocalSecurityTarget(directory = false, title = null) {
+function chooseLocalSecurityTarget(directory = false, title = null, attachmentFilter = false) {
     return new Promise((resolve, reject) => {
         const token = `security_${GLib.uuid_string_random().replaceAll('-', '_')}`;
         const sender = Gio.DBus.session.get_unique_name()
@@ -2815,6 +2886,15 @@ function chooseLocalSecurityTarget(directory = false, title = null) {
             modal: new GLib.Variant('b', false),
             accept_label: new GLib.Variant('s', directory ? t('Выбрать папку') : t('Выбрать файл')),
         };
+        if (attachmentFilter) {
+            options.filters = new GLib.Variant('a(sa(us))', [['PDF, PNG, JPEG, TXT, MD', [
+                [1, 'image/png'], [1, 'image/jpeg'], [1, 'application/pdf'],
+                [1, 'text/plain'], [1, 'text/markdown'],
+                [0, '*.png'], [0, '*.PNG'], [0, '*.jpg'], [0, '*.JPG'],
+                [0, '*.jpeg'], [0, '*.JPEG'], [0, '*.pdf'], [0, '*.PDF'],
+                [0, '*.txt'], [0, '*.TXT'], [0, '*.md'], [0, '*.MD'],
+            ]]]);
+        }
         Gio.DBus.session.call(
             PORTAL_BUS_NAME,
             PORTAL_OBJECT_PATH,
@@ -4294,11 +4374,15 @@ export default class AiNativeLinuxExtension extends Extension {
         setLanguage(this._preferences.get_string('interface-language'));
         const tab = this._panel?._selectedTab ?? 2;
         const draft = this._panel?._workspace?._entry?.get_text() ?? '';
+        const attachment = this._panel?._workspace?._attachments?.snapshotReady() ?? null;
+        const documentMode = this._panel?._workspace?._activeDocument?.snapshotMode() ?? null;
         this._detachPanel();
         try {
             this._attachPanel();
             this._panel._selectTab(tab);
             this._panel._workspace?._entry?.set_text(draft);
+            this._panel._workspace?._attachments?.restoreReady(attachment);
+            if (documentMode !== null) this._panel._workspace?._activeDocument?.restoreMode(documentMode);
         } catch (error) {
             this._detachPanel();
             this._attachFallback(error);

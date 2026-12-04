@@ -17,6 +17,7 @@ from .contracts import (
 )
 from .provider import (
     CallableIntentProvider,
+    ContextWindowExceededError,
     IntentModelProvider,
     IntentProviderError,
     IntentProviderResponseError,
@@ -37,6 +38,8 @@ from .destinations import destination_role
 
 __all__ = [
     "CallableIntentProvider",
+    "ContextWindowExceededError",
+    "estimate_input_tokens",
     "CompilationResult",
     "CompilationState",
     "ExecutionPlan",
@@ -71,3 +74,5 @@ __all__ = [
     "destination_role",
     "build_operation_definitions",
 ]
+
+from .context_budget import estimate_input_tokens

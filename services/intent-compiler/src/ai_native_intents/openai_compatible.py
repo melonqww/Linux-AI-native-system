@@ -120,7 +120,7 @@ class OpenAICompatibleModelProvider(SemanticModelProvider):
             raise ValueError("invalid API key")
         if (
             not 1 <= timeout_seconds <= 300
-            or not 1024 <= context_tokens <= 32768
+            or not 1024 <= context_tokens <= 65536
             or not 128 <= max_output_tokens <= 4096
         ):
             raise ValueError("invalid model limits")

@@ -20,6 +20,10 @@ class IntentProviderResponseError(IntentProviderError):
     pass
 
 
+class ContextWindowExceededError(IntentProviderError):
+    """A conservative request estimate exceeds the selected context budget."""
+
+
 class IntentModelProvider(Protocol):
     def compile(self, request: ModelRequest) -> Mapping[str, object]: ...
 

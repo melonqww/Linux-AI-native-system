@@ -1,25 +1,24 @@
-import importlib
 import hashlib
+import importlib
 import json
 import os
-from pathlib import Path
 import shutil
 import sqlite3
 import unittest
 import uuid
 from dataclasses import FrozenInstanceError
+from pathlib import Path
 from unittest import mock
 
 import ai_native_security as security
-from ai_native_security import SecurityModuleStatus
 from ai_native_security import (
     ByteSignature,
     DetectorObservation,
     HashSignature,
+    SecurityModuleStatus,
     SignatureDatabase,
 )
 from ai_native_security.detectors import DetectorError
-
 
 EXPECTED_STATUS = {
     "schema_version": 1,
@@ -27,6 +26,9 @@ EXPECTED_STATUS = {
     "module_version": "1.0.0",
     "state": "ready",
     "lifecycle": "on-demand",
+    "engine": {"state": "not_configured", "reason_code": "detector_not_configured",
+               "version": None, "signature_version": None, "signature_date": None,
+               "signature_state": "unknown"},
     "capabilities": [
         "security.module.status",
         "security.files.scan",
@@ -105,9 +107,9 @@ class SecurityCenterWorkerTests(unittest.TestCase):
         with self.assertRaises(FrozenInstanceError):
             status.state = "stopped"  # type: ignore[misc]
         output = status.to_dict()
-        self.assertEqual(output, EXPECTED_STATUS)
+        self.assertEqual(output, {key: value for key, value in EXPECTED_STATUS.items() if key != "engine"})
         self.assertLessEqual(len(json.dumps(output, sort_keys=True)), 512)
-        self.assertEqual(json.loads(json.dumps(output)), EXPECTED_STATUS)
+        self.assertEqual(json.loads(json.dumps(output)), {key: value for key, value in EXPECTED_STATUS.items() if key != "engine"})
 
 
 class SecurityFileScannerTests(unittest.TestCase):

@@ -1,13 +1,15 @@
 """Text-channel attachment facts and defensive presentation checks (no tools)."""
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
+from uuid import UUID
 
 
 @dataclass(frozen=True)
 class WorkspaceAttachment:
     kind: str
     name: str
+    source_id: str | None = None
 
     def __post_init__(self):
         if self.kind not in {"image", "document", "audio", "video"}:
@@ -18,6 +20,12 @@ class WorkspaceAttachment:
             or any(ord(c) < 32 for c in self.name)
         ):
             raise ValueError("invalid attachment name")
+        if self.source_id is not None:
+            try:
+                if not isinstance(self.source_id, str) or str(UUID(self.source_id)) != self.source_id:
+                    raise ValueError("invalid attachment source")
+            except (ValueError, AttributeError):
+                raise ValueError("invalid attachment source") from None
 
 
 def unavailable_input(text: str, attachments: tuple) -> bool:

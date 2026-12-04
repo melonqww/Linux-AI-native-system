@@ -1,3 +1,4 @@
+import {registerLanguages, setLanguage} from '../i18n.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -69,6 +70,40 @@ test('security snapshot degrades safely on malformed data', () => {
     assert.deepEqual(view.checks, []);
     assert.deepEqual(view.findings, []);
     assert.deepEqual(view.quarantine, []);
+});
+
+test('ClamAV health is separate from local rules and sanitizes metadata', () => {
+    const view = securityPresentation({module: {state: 'ready', engine: {
+        state: 'available', version: '1.4.2', signature_version: '123',
+        signature_date: '2024-01-01', signature_state: 'stale',
+    }}, posture: {observations: [{check_id: 'scanner_rules', state: 'healthy'}]}});
+    assert.equal(view.checks[0].title, 'Правила сканирования');
+    assert.equal(view.checks[1].title, 'ClamAV');
+    assert.equal(view.checks[1].style, 'error');
+    assert.match(view.checks[1].detail, /2024-01-01/);
+    const unsafe = securityPresentation({module: {engine: {state: 'unknown', version: '/private/path'}}});
+    assert.doesNotMatch(unsafe.checks[0].detail, /private/);
+    assert.equal(unsafe.checks[0].style, 'neutral');
+});
+
+test('ClamAV health details use translated strings and placeholders', () => {
+    registerLanguages([{code: 'en', name: 'English', messages: {
+        'Доступен': 'Available', 'База устарела': 'Database is old',
+        'Версия: {0}': 'Version: {0}', 'База: {0}': 'Database: {0}',
+        'Дата базы: {0}': 'Database date: {0}',
+    }}]);
+    setLanguage('en');
+    try {
+        const view = securityPresentation({module: {engine: {
+            state: 'available', version: '1.4.2', signature_version: '123',
+            signature_date: '2024-01-01', signature_state: 'stale',
+        }}});
+        assert.equal(view.checks[0].status, 'Available');
+        assert.equal(view.checks[0].detail,
+            'Version: 1.4.2 · Database: 123 · Database date: 2024-01-01 · Database is old');
+    } finally {
+        registerLanguages([]);
+    }
 });
 
 test('security scan result distinguishes clean, detected and partial outcomes', () => {
